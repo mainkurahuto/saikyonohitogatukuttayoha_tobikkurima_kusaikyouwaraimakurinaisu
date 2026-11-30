@@ -233,7 +233,7 @@ $("pads").addEventListener("click", (e) => {
     state.pad = Number(pad.dataset.pad);
     preview(state.pad);
     learnPad(track, state.pad);
-    if (e.detail === 2 && isDrum(track)) { state.padEdit = true; state.synthOpen = null; state.fxEdit = null; }   // ダブルクリックで編集画面
+    if (e.detail === 2 && isDrum(track) && state.book === "arrange") { state.padEdit = true; state.synthOpen = null; state.fxEdit = null; }   // ダブルクリックで編集画面
     render();
     return;
   }

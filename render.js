@@ -6,7 +6,7 @@
 // ================================================
 function render() {
   // 分割／タブの切り替え：body のクラスを変えるだけ。隠す・出すは CSS がやる
-  document.body.className = "mode-" + state.mode + " show-" + state.tab;
+  document.body.className = "mode-" + state.mode + " show-" + state.tab + (state.book === "arrange" ? " book-arrange" : "");
   $("btn-split").classList.toggle("active", state.mode === "split");
   $("btn-tab").classList.toggle("active", state.mode === "tab");
   $("tab-explain").classList.toggle("active", state.tab === "explain");
@@ -44,15 +44,17 @@ function renderTracks() {
       for (const key in INSTRUMENTS) {
         options += '<option value="' + key + '"' + (key === t.instrument ? " selected" : "") + ">" + INSTRUMENTS[key].name + "</option>";
       }
-      options += '<option value="synth"' + (t.instrument === "synth" ? " selected" : "") + ">シンセ（自分で作る）</option>";
+      // シンセ・サンプラーは編曲編の道具（作曲編では、今それを選んでいるときだけ出す）
+      const arrange = state.book === "arrange";
+      if (arrange || t.instrument === "synth") options += '<option value="synth"' + (t.instrument === "synth" ? " selected" : "") + ">シンセ（自分で作る）</option>";
       // ドラムトラックのパッドを、ノートで鳴らす（Pitch・Slice にしたパッドを、ピアノロールで弾く）
       for (const d of state.tracks) {
-        if (!isDrum(d)) continue;
+        if (!isDrum(d) || (!arrange && t.instrument !== "pads:" + d.id)) continue;
         const v = "pads:" + d.id;
         options += '<option value="' + v + '"' + (t.instrument === v ? " selected" : "") + ">サンプラー：" + esc(d.name) + "</option>";
       }
       kind = '<select class="inst" data-action="inst" aria-label="' + name + 'の音色">' + options + "</select>";
-      if (t.instrument === "synth") kind += '<button class="open-synth" data-action="synth">シンセを開く</button>';
+      if (t.instrument === "synth") kind += '<button class="open-synth arrange-only" data-action="synth">シンセを開く</button>';
     }
     html +=
       '<div class="' + cls.join(" ") + '" data-index="' + i + '">' +
@@ -84,7 +86,9 @@ function renderTracks() {
 function trackToolsHtml(t, i, name) {
   const pan = t.pan || 0;
   const panText = pan === 0 ? "C" : (pan < 0 ? "L" : "R") + Math.abs(pan);
+  // パン〜エフェクトは編曲編の道具（作曲編では隠す。class="arrange-only"）
   return '<div class="track-tools">' +
+      '<div class="arrange-only">' +
       '<label class="vol"><span>パン</span><input type="range" class="vol-range" data-prop="pan" min="-100" max="100" value="' + pan + '" aria-label="' + name + 'の左右" title="ダブルクリックで真ん中"><output>' + panText + "</output></label>" +
       '<label class="vol"><span>響き</span><input type="range" class="vol-range" data-prop="send" min="0" max="100" value="' + (t.send || 0) + '" aria-label="' + name + 'のリバーブ" title="みんなで使うリバーブに送る量"><output>' + (t.send || 0) + "</output></label>" +
       '<label class="vol"><span>BTP</span><input type="range" class="vol-range" data-prop="btp" min="0" max="100" value="' + (t.btp || 0) + '" aria-label="' + name + 'の BTP" title="BTP（OTT のパクリ）の Depth。25 くらいで適当に入れるだけでだいぶ変わる"><output>' + (t.btp || 0) + "</output></label>" +
@@ -93,6 +97,7 @@ function trackToolsHtml(t, i, name) {
       "</div>" +
       '<div class="tool-row">' +
         '<button class="ms fx-open' + (state.fxEdit === t.id ? " active" : "") + '" data-action="fx" title="このトラックにエフェクトを入れる">エフェクト' + ((t.inserts || []).length ? "（" + t.inserts.length + "）" : "") + "</button>" +
+      "</div>" +
       "</div>" +
       '<div class="tool-row">' +
         '<button class="ms" data-action="up" aria-label="' + name + 'を上へ"' + (i === 0 ? " disabled" : "") + ">↑</button>" +
@@ -119,7 +124,7 @@ function renderPads() {
     return;
   }
   let html = '<p class="pads-title">パッド<span>クリックで鳴る・ダブルクリックで編集・右クリックでメニュー・音声ファイルをドロップで差し替え（何個でも）</span></p>' +
-    '<label class="kit-row">キット<select id="kit" aria-label="ドラムキット">' +
+    '<label class="kit-row arrange-only">キット<select id="kit" aria-label="ドラムキット">' +
     DRUM_KITS.map((k) => '<option value="' + k.id + '"' + ((track.kit || "std") === k.id ? " selected" : "") + ">" + k.name + "</option>").join("") +
     "</select></label>" +
     '<div class="pad-grid">';
@@ -136,7 +141,7 @@ function renderPads() {
   html +=
     '<div class="pad-load">' +
       '<p>選んだパッド：<b>' + esc(padName(track, state.pad)) + "</b></p>" +
-      '<button data-action="edit"' + (state.padEdit ? ' class="active"' : "") + ">パッドを編集</button>" +
+      '<button data-action="edit" class="arrange-only' + (state.padEdit ? " active" : "") + '">パッドを編集</button>' +
       '<button data-action="load">自分の音を読み込む</button>' +
       (custom ? '<button data-action="reset">元の音に戻す</button>' : "") +
     "</div>" +

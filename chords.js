@@ -286,8 +286,16 @@ function switchBook(name) {
   stopSound();
   $("book-compose").classList.toggle("active", name === "compose");
   $("book-arrange").classList.toggle("active", name === "arrange");
+  applyBookDaw();
   renderExplain();
   $("lesson").scrollTop = 0;
+}
+// 作曲画面の道具を、作曲編／編曲編で分ける（作曲編ではシンセ・ドラム・FX・ミックス・エフェクトなどを隠す）
+function applyBookDaw() {
+  const arrange = state.book === "arrange";
+  document.body.classList.toggle("book-arrange", arrange);
+  if (!arrange) { state.synthOpen = null; state.padEdit = false; state.fxEdit = null; }
+  render();
 }
 // QOL（便利な機能）のページ：qol.js に書いた文章を、説明と同じ書き方で読み込む
 const QOL_PAGE = parseLesson(QOL_SOURCES.join("\n"), "qol");

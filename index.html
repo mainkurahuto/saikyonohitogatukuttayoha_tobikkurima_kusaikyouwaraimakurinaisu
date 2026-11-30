@@ -131,9 +131,10 @@
           <div id="tracks" class="tracks"></div>
           <div class="add-track">
             <button id="add-inst">＋ 楽器</button>
-            <button id="add-synth">＋ シンセ</button>
-            <button id="add-drum">＋ ドラム</button>
-            <button id="add-fx">＋ FX</button>
+            <!-- 編曲編のときだけ出る（作曲編では隠す） -->
+            <button id="add-synth" class="arrange-only">＋ シンセ</button>
+            <button id="add-drum" class="arrange-only">＋ ドラム</button>
+            <button id="add-fx" class="arrange-only">＋ FX</button>
           </div>
           <!-- ドラムのパッド（ドラムトラックを選んでいるときだけ出る） -->
           <div id="pads" class="pads" hidden></div>
