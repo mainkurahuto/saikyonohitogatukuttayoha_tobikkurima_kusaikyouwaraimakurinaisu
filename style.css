@@ -523,3 +523,18 @@ body:not(.book-arrange) .arrange-only { display: none !important; }
 .lesson-table th, .lesson-table td { border: 1px solid #ddd6c8; padding: 4px 6px; text-align: center; }
 .lesson-table thead th { background: #efe7d6; }
 .lesson-table tbody th { background: #f6f1e6; white-space: nowrap; }
+
+/* ステップの最初「このステップでやること」・最後「できたら次へ」 */
+.box-goal { background: #fff; border: 2px solid #f2a541; }
+.box-goal .box-label { color: #b4620a; }
+.box-next { background: #1f1f24; color: #f1f1f3; }
+.box-next .box-label { color: #f2a541; }
+.box-next b, .box-next strong { color: #fff; }
+/* 「もっと知りたい人へ」の折りたたみ */
+details.more { margin: 14px 0; border: 1px dashed #c9bfa9; border-radius: 10px; background: #faf6ee; }
+details.more > summary { cursor: pointer; padding: 10px 14px; font-weight: bold; list-style: none; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::before { content: "▶"; display: inline-block; margin-right: 8px; font-size: 11px; transition: transform 0.15s; }
+details.more[open] > summary::before { transform: rotate(90deg); }
+.more-label { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px; background: #e6dcc6; color: #6b5a36; font-size: 11px; font-weight: normal; }
+.more-body { padding: 0 14px 6px; }

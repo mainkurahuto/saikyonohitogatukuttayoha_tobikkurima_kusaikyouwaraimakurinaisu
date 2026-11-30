@@ -4,7 +4,7 @@
 // ================================================
 // 説明（lessons.js の文章 → HTML、目次、クイズ）
 // ================================================
-const BOX_LABELS = { try: "やってみよう", tip: "コツ", note: "メモ" };
+const BOX_LABELS = { try: "やってみよう", tip: "コツ", note: "メモ", goal: "このステップでやること", next: "できたら次へ" };
 const ORDER_BLOCKS = [];   // :::order（順番を選ぶ）を読み込んだもの
 
 // Unity と同じ書き方のタグ（<size=20> <color=red> <mark=yellow> <play=...>）を HTML に置き換える
@@ -278,6 +278,10 @@ function parseBlocks(lines, step, stepIndex, only) {
         // :::order 質問文　→ 順番を選ぶボタン
         ORDER_BLOCKS.push(parseOrder(kind.slice(5).trim(), inner));
         html += '<div class="order-choice" data-order="' + (ORDER_BLOCKS.length - 1) + '"></div>';   // 中身は表示のときに入れる
+      } else if (boxName === "more") {
+        // :::more タイトル　→ 「もっと知りたい人へ」の折りたたみ（押すと開く）。読まなくても先に進める内容を入れる
+        html += '<details class="more"><summary><span class="more-label">もっと知りたい人へ</span>' + inline(sameLine || "") + "</summary>" +
+                '<div class="more-body">' + parseBlocks(inner, step, stepIndex, only) + "</div></details>";
       } else if (kind.startsWith("only")) {
         // :::only ラベル　→ その順番を選んだときだけ見える
         const label = kind.slice(4).trim();
