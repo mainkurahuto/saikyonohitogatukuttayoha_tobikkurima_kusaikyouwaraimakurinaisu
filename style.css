@@ -517,3 +517,9 @@ body:not(.book-arrange) .arrange-only { display: none !important; }
 .sel-tools .label { font-size: 12px; color: #a1a3aa; margin-right: 2px; }
 .sel-tools button { padding: 0 10px; }
 .sel-new { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; font-size: 12px; color: #c9cad0; cursor: pointer; }
+
+/* 説明の中の表（| で区切って書いたもの） */
+.lesson-table { border-collapse: collapse; margin: 8px 0 12px; font-size: 13px; width: 100%; }
+.lesson-table th, .lesson-table td { border: 1px solid #ddd6c8; padding: 4px 6px; text-align: center; }
+.lesson-table thead th { background: #efe7d6; }
+.lesson-table tbody th { background: #f6f1e6; white-space: nowrap; }

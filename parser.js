@@ -231,13 +231,20 @@ function parseBlocks(lines, step, stepIndex, only) {
   let para = [];      // 書きかけの段落
   let list = null;    // 書きかけの箇条書き { tag: "ul" か "ol", items: [] }
   let quote = [];     // 書きかけの引用
+  let table = [];     // 書きかけの表（| で区切った行）
 
   // 書きかけのものを HTML にして閉じる
   const flush = () => {
     if (para.length) html += "<p>" + para.map(inline).join("<br>") + "</p>";
     if (list) html += "<" + list.tag + ">" + list.items.map((x) => "<li>" + inline(x) + "</li>").join("") + "</" + list.tag + ">";
     if (quote.length) html += "<blockquote>" + quote.map(inline).join("<br>") + "</blockquote>";
-    para = []; list = null; quote = [];
+    if (table.length) {
+      // 1行目が見出し、「|---|」の行は区切りなので飛ばす
+      const rows = table.filter((r) => !/^\|?\s*:?-{2,}/.test(r)).map((r) => r.replace(/^\||\|$/g, "").split("|").map((c) => c.trim()));
+      html += '<table class="lesson-table"><thead><tr>' + rows[0].map((c) => "<th>" + inline(c) + "</th>").join("") + "</tr></thead><tbody>" +
+        rows.slice(1).map((r) => "<tr>" + r.map((c, k) => (k === 0 ? "<th>" : "<td>") + inline(c) + (k === 0 ? "</th>" : "</td>")).join("") + "</tr>").join("") + "</tbody></table>";
+    }
+    para = []; list = null; quote = []; table = [];
   };
 
   for (let i = 0; i < lines.length; i++) {
@@ -307,6 +314,10 @@ function parseBlocks(lines, step, stepIndex, only) {
     } else if (t.startsWith(">")) {
       if (para.length || list) flush();
       quote.push(t.replace(/^>\s?/, ""));
+    } else if (t.startsWith("|")) {
+      // | 見出し | 見出し |  → 表
+      if (para.length || list || quote.length) flush();
+      table.push(t);
     } else if (t === "---") {
       flush();
       html += "<hr>";
@@ -314,7 +325,7 @@ function parseBlocks(lines, step, stepIndex, only) {
       flush();
       html += richTags(line);   // HTML はそのまま（中の <size> などだけ置き換える）
     } else {
-      if (list || quote.length) flush();
+      if (list || quote.length || table.length) flush();
       para.push(t);
     }
   }
