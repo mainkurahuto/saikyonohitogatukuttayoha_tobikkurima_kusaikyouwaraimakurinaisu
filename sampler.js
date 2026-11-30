@@ -98,7 +98,7 @@ function padSource(track, i) {
   const s = customSample(track, i);
   if (s) return s.buffer;
   const p = padParams(track, i);
-  return DRUM_BUFFERS ? DRUM_BUFFERS[p.src] || DRUM_BUFFERS[i] : null;
+  return drumSound(p.src) || (DRUM_BUFFERS ? DRUM_BUFFERS[i] : null);
 }
 
 // ================================================
@@ -615,7 +615,7 @@ function clearPad(track, i) {
   pushHistory();
   if (track.custom) delete track.custom[i];
   const p = padParams(track, i);
-  p.src = i; p.slices = []; p.sampleBpm = 0;
+  p.src = kitIndex(track.kit) * 16 + i; p.slices = []; p.sampleBpm = 0;
   delete padFileSets[track.id + ":" + i];
   preview(i);
   render();
@@ -632,7 +632,7 @@ async function stepPadSound(track, i, d) {
   pushHistory();
   if (track.custom) delete track.custom[i];
   const p = padParams(track, i);
-  p.src = (p.src + d + DRUM_PADS.length) % DRUM_PADS.length;
+  p.src = (p.src + d + ALL_DRUM_SOUNDS.length) % ALL_DRUM_SOUNDS.length;   // 808・909 の音までぐるっと
   p.slices = [];
   preview(i);
   render();

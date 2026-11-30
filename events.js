@@ -278,6 +278,18 @@ $("pad-menu").addEventListener("click", (e) => {
 document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#pad-menu")) $("pad-menu").hidden = true; });
 $("pads").addEventListener("change", (e) => {
   if (e.target.id === "pattern") { lastPattern = Number(e.target.value); e.target.blur(); }
+  if (e.target.id === "kit") {
+    // キットを変える：自分の音を読み込んでいないパッドを、そのキットの音にする（Ctrl＋Z で戻せる）
+    const track = state.tracks[state.current];
+    pushHistory();
+    track.kit = e.target.value;
+    const base = kitIndex(track.kit) * 16;
+    for (let i = 0; i < 16; i++) padParams(track, i).src = base + i;
+    initAudio();
+    preview(state.pad);
+    e.target.blur();
+    render();
+  }
 });
 
 // ---------- コードパッド ----------

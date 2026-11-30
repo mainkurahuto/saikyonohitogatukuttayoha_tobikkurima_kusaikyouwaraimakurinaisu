@@ -118,7 +118,11 @@ function renderPads() {
     box.innerHTML = h;
     return;
   }
-  let html = '<p class="pads-title">パッド<span>クリックで鳴る・ダブルクリックで編集・右クリックでメニュー・音声ファイルをドロップで差し替え（何個でも）</span></p><div class="pad-grid">';
+  let html = '<p class="pads-title">パッド<span>クリックで鳴る・ダブルクリックで編集・右クリックでメニュー・音声ファイルをドロップで差し替え（何個でも）</span></p>' +
+    '<label class="kit-row">キット<select id="kit" aria-label="ドラムキット">' +
+    DRUM_KITS.map((k) => '<option value="' + k.id + '"' + ((track.kit || "std") === k.id ? " selected" : "") + ">" + k.name + "</option>").join("") +
+    "</select></label>" +
+    '<div class="pad-grid">';
   DRUM_PADS.forEach((_, i) => {
     const custom = customSample(track, i);
     const p = padParams(track, i);

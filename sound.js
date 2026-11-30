@@ -268,7 +268,7 @@ const DRUM_PADS = [
       return noise() * (burst * 0.8 + (t >= 0.025 ? Math.exp(-(t - 0.025) / 0.09) : 0));
     } },
   { name: "HH閉", dur: 0.09, hp: 7000, gen: () => (t) => (noise() * 0.7 + metal(t, 1.7) * 0.5) * Math.exp(-t / 0.022) },
-  { name: "HH開", dur: 0.5, hp: 6500, gen: () => (t) => (noise() * 0.7 + metal(t, 1.7) * 0.5) * Math.exp(-t / 0.2) },
+  { name: "HH開", dur: 0.5, hp: 8000, gen: () => (t) => (noise() * 0.7 + metal(t, 2.4) * 0.5) * Math.exp(-t / 0.2) },   // 閉より高めに
   { name: "クラッシュ", dur: 2.0, hp: 4000, gen: () => (t) => (noise() * 0.8 + metal(t, 2.3) * 0.4) * Math.exp(-t / 0.65) * Math.min(1, t / 0.003) },
   { name: "ライド", dur: 1.4, hp: 3000, gen: () => (t) => (metal(t, 3.1) * 0.7 + noise() * 0.15 + Math.sin(2 * Math.PI * 3200 * t) * 0.2) * Math.exp(-t / 0.45) },
   { name: "タム低", dur: 0.6, gen: (s) => (t, i, sr) => sweep(s, t, 140, 82, 0.08, sr) * Math.exp(-t / 0.22) },
@@ -282,6 +282,70 @@ const DRUM_PADS = [
   { name: "808キック", dur: 1.3, gen: (s) => (t, i, sr) => Math.tanh(1.3 * sweep(s, t, 120, 46, 0.05, sr) * Math.exp(-t / 0.55)) }
 ];
 let DRUM_BUFFERS = null;   // 作ったパッドの音（AudioBuffer）。最初に音を鳴らすときに作る
+
+// ---------- 808・909 のキット ----------
+// 昔のリズムマシン（Roland TR-808・TR-909）っぽい音を、同じように計算で作る。パッドの並び（役目）はスタンダードと同じ
+const tone = (f, t) => Math.sin(2 * Math.PI * f * t);
+const KIT_808 = [
+  { name: "808キック", dur: 0.9, gen: (s) => (t, i, sr) => sweep(s, t, 110, 50, 0.03, sr) * Math.exp(-t / 0.32) + (t < 0.0015 ? 0.5 : 0) },
+  { name: "808スネア", dur: 0.35, hp: 150, gen: () => (t) => (tone(180, t) * 0.55 + tone(330, t) * 0.35) * Math.exp(-t / 0.06) + noise() * 0.55 * Math.exp(-t / 0.11) },
+  { name: "808クラップ", dur: 0.45, hp: 800, lp: 2600, gen: () => (t) => {
+      const burst = [0, 0.009, 0.018, 0.027].reduce((s, b) => s + (t >= b ? Math.exp(-(t - b) / 0.004) : 0), 0);
+      return noise() * (burst * 0.7 + (t >= 0.03 ? Math.exp(-(t - 0.03) / 0.16) : 0));
+    } },
+  { name: "808HH閉", dur: 0.08, hp: 7500, gen: () => (t) => (metal(t, 4.6) * 0.8 + noise() * 0.3) * Math.exp(-t / 0.018) },
+  { name: "808HH開", dur: 0.55, hp: 8500, gen: () => (t) => (metal(t, 5.2) * 0.8 + noise() * 0.3) * Math.exp(-t / 0.17) },
+  { name: "808シンバル", dur: 1.6, hp: 3800, gen: () => (t) => (metal(t, 1.95) * 0.8 + noise() * 0.2) * Math.exp(-t / 0.5) },
+  { name: "808ライド", dur: 1.2, hp: 2800, gen: () => (t) => (metal(t, 2.9) * 0.7 + tone(3400, t) * 0.3) * Math.exp(-t / 0.4) },
+  { name: "808タム低", dur: 0.6, gen: (s) => (t, i, sr) => sweep(s, t, 105, 88, 0.1, sr) * Math.exp(-t / 0.25) },
+  { name: "808タム中", dur: 0.5, gen: (s) => (t, i, sr) => sweep(s, t, 150, 128, 0.1, sr) * Math.exp(-t / 0.2) },
+  { name: "808タム高", dur: 0.45, gen: (s) => (t, i, sr) => sweep(s, t, 210, 180, 0.1, sr) * Math.exp(-t / 0.17) },
+  { name: "808リム", dur: 0.05, hp: 300, gen: () => (t) => (tone(1667, t) * 0.7 + tone(455, t) * 0.6) * Math.exp(-t / 0.006) },
+  { name: "808カウベル", dur: 0.45, hp: 400, lp: 4500, gen: () => (t) => (sq(540, t) + sq(800, t)) * 0.5 * (t < 0.006 ? 1 : 0.6 * Math.exp(-(t - 0.006) / 0.14)) },
+  { name: "808マラカス", dur: 0.07, hp: 6000, gen: () => (t) => noise() * (t < 0.008 ? t / 0.008 : Math.exp(-(t - 0.008) / 0.015)) },
+  { name: "808クラベス", dur: 0.08, gen: () => (t) => tone(2500, t) * Math.exp(-t / 0.018) },
+  { name: "808コンガ", dur: 0.35, gen: (s) => (t, i, sr) => sweep(s, t, 420, 370, 0.02, sr) * Math.exp(-t / 0.1) },
+  { name: "808ロング", dur: 1.8, gen: (s) => (t, i, sr) => Math.tanh(1.2 * sweep(s, t, 95, 42, 0.06, sr) * Math.exp(-t / 0.8)) }
+];
+const KIT_909 = [
+  { name: "909キック", dur: 0.55, gen: (s) => (t, i, sr) => Math.tanh(2.4 * sweep(s, t, 260, 52, 0.018, sr) * Math.exp(-t / 0.18)) + (t < 0.004 ? noise() * 0.6 * (1 - t / 0.004) : 0) },
+  { name: "909スネア", dur: 0.4, hp: 180, gen: () => (t) => (tone(190, t) * 0.5 + tone(345, t) * 0.3) * Math.exp(-t / 0.05) + noise() * 0.8 * Math.exp(-t / 0.14) },
+  { name: "909クラップ", dur: 0.4, hp: 1000, lp: 4200, gen: () => (t) => {
+      const burst = [0, 0.01, 0.02].reduce((s, b) => s + (t >= b ? Math.exp(-(t - b) / 0.004) : 0), 0);
+      return noise() * (burst * 0.8 + (t >= 0.024 ? Math.exp(-(t - 0.024) / 0.12) : 0));
+    } },
+  { name: "909HH閉", dur: 0.07, hp: 9000, gen: () => (t) => (noise() * 0.6 + metal(t, 3.2) * 0.5) * Math.exp(-t / 0.014) },
+  { name: "909HH開", dur: 0.5, hp: 8500, gen: () => (t) => (noise() * 0.6 + metal(t, 3.4) * 0.5) * Math.exp(-t / 0.16) },
+  { name: "909クラッシュ", dur: 1.8, hp: 4500, gen: () => (t) => (noise() * 0.85 + metal(t, 2.6) * 0.3) * Math.exp(-t / 0.55) * Math.min(1, t / 0.002) },
+  { name: "909ライド", dur: 1.5, hp: 3200, gen: () => (t) => (metal(t, 3.3) * 0.6 + noise() * 0.2 + tone(3700, t) * 0.25) * Math.exp(-t / 0.5) },
+  { name: "909タム低", dur: 0.5, gen: (s) => (t, i, sr) => sweep(s, t, 160, 90, 0.05, sr) * Math.exp(-t / 0.2) + noise() * 0.08 * Math.exp(-t / 0.02) },
+  { name: "909タム中", dur: 0.45, gen: (s) => (t, i, sr) => sweep(s, t, 230, 135, 0.045, sr) * Math.exp(-t / 0.17) + noise() * 0.08 * Math.exp(-t / 0.02) },
+  { name: "909タム高", dur: 0.4, gen: (s) => (t, i, sr) => sweep(s, t, 320, 190, 0.04, sr) * Math.exp(-t / 0.14) + noise() * 0.08 * Math.exp(-t / 0.02) },
+  { name: "909リム", dur: 0.06, hp: 500, gen: () => (t) => (tone(1900, t) * 0.6 + tone(510, t) * 0.5 + noise() * 0.2) * Math.exp(-t / 0.008) },
+  { name: "909カウベル", dur: 0.35, hp: 450, lp: 6000, gen: () => (t) => (sq(650, t) + sq(960, t)) * 0.5 * (t < 0.005 ? 1 : 0.6 * Math.exp(-(t - 0.005) / 0.08)) },
+  { name: "909シェイカー", dur: 0.12, hp: 6500, gen: () => (t) => noise() * (t < 0.015 ? t / 0.015 : Math.exp(-(t - 0.015) / 0.025)) },
+  { name: "909タンバリン", dur: 0.3, hp: 7000, gen: () => (t) => (noise() * 0.7 + metal(t, 4) * 0.3) * Math.exp(-t / 0.1) },
+  { name: "909スナップ", dur: 0.12, hp: 1800, gen: () => (t) => (noise() * 0.8 + tone(2300, t) * 0.4) * Math.exp(-t / 0.013) },
+  { name: "909ハード", dur: 0.6, gen: (s) => (t, i, sr) => Math.tanh(6 * sweep(s, t, 280, 55, 0.02, sr) * Math.exp(-t / 0.22)) }
+];
+// キット：スタンダード（0〜15）・808（16〜31）・909（32〜47）。パッドの src はこの通し番号
+const DRUM_KITS = [
+  { id: "std", name: "スタンダード", pads: DRUM_PADS },
+  { id: "808", name: "808", pads: KIT_808 },
+  { id: "909", name: "909", pads: KIT_909 }
+];
+const ALL_DRUM_SOUNDS = DRUM_KITS.flatMap((k) => k.pads);
+const kitIndex = (id) => Math.max(0, DRUM_KITS.findIndex((k) => k.id === id));
+const KIT_BUFFERS = {};   // 808・909 の音（使うときに作る）
+// 通し番号の音（AudioBuffer）
+function drumSound(n) {
+  if (!DRUM_BUFFERS) return null;
+  if (n < 16) return DRUM_BUFFERS[n] || null;
+  const k = Math.floor(n / 16);
+  if (!DRUM_KITS[k]) return null;
+  if (!KIT_BUFFERS[k]) KIT_BUFFERS[k] = DRUM_KITS[k].pads.map((p) => makeBuffer(p.dur, p.gen, p.hp, p.lp));
+  return KIT_BUFFERS[k][n % 16];
+}
 
 // 1つのパッドの音を作る：計算 → フィルター → 大きさをそろえる
 function makeBuffer(dur, gen, hp, lp) {
@@ -312,8 +376,8 @@ const customSample = (track, pad) => (track.custom && track.custom[pad] && SAMPL
 const padName = (track, pad) => {
   if (isFx(track)) return FX_LIST[pad].name;
   if (customSample(track, pad)) return track.custom[pad].name;
-  const src = track.pads && track.pads[pad] ? track.pads[pad].src : pad;   // ◀ ▶ でほかの用意した音にしたとき
-  return (DRUM_PADS[src] || DRUM_PADS[pad]).name;
+  const src = track.pads && track.pads[pad] ? track.pads[pad].src : pad;   // キット・◀ ▶ でほかの用意した音にしたとき
+  return (ALL_DRUM_SOUNDS[src] || DRUM_PADS[pad]).name;
 };
 
 // ================================================
