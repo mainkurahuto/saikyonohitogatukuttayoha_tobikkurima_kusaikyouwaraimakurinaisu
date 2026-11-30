@@ -217,20 +217,37 @@ function thirdAbove(p) {
   }
   return p + 4;
 }
-function addInterval(kind) {
+// newTrack：true なら、同じ音色の新しいトラックを作って、そこに入れる（音量・音色を別々に変えられるように）
+function addInterval(kind, toNewTrack) {
   const track = state.tracks[state.current];
   if (drumView()) return;
   const src = state.selected.size ? [...state.selected] : [...track.notes];
   if (!src.length) return;
+  if (toNewTrack && state.tracks.length >= MAX_TRACKS) { alert("トラックは " + MAX_TRACKS + " 個までです。どれかを消してからもう一度押してください。"); return; }
   pushHistory();
+  let dest = track;
+  if (toNewTrack) {
+    // 今のトラックの音色・シンセ・エフェクトなどをそのまま写して、音だけ空にする
+    const d = JSON.parse(JSON.stringify(trackData(track)));
+    delete d.id; delete d.role;
+    d.notes = [];
+    d.name = freeName(track.name.replace(/（.*）$/, "") + "（" + { third: "3度上", octdown: "オク下", octup: "オク上" }[kind] + "）");
+    d.color = freeColor();
+    dest = newTrack(d);
+    state.tracks.splice(state.current + 1, 0, dest);
+  }
   const made = [];
   for (const n of src) {
     const p = kind === "third" ? thirdAbove(n.pitch) : kind === "octdown" ? n.pitch - 12 : n.pitch + 12;
     if (p < BOTTOM || p > TOP) continue;
-    if (track.notes.some((m) => m.pitch === p && m.start === n.start)) continue;   // もう同じ音があるなら足さない
+    if (dest.notes.some((m) => m.pitch === p && m.start === n.start)) continue;   // もう同じ音があるなら足さない
     const m = { pitch: p, start: n.start, length: n.length, velocity: n.velocity };
-    track.notes.push(m);
+    dest.notes.push(m);
     made.push(m);
+  }
+  if (toNewTrack) {
+    if (state.synthOpen !== null && state.synthOpen > state.current) state.synthOpen++;
+    selectTrack(state.current + 1);   // 新しいトラックを編集する
   }
   // 足した音を選んだ状態にする（すぐ動かしたり消したりできるように）
   state.selected = new Set(made);

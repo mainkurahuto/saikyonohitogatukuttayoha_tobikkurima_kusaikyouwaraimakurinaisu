@@ -434,7 +434,7 @@ window.addEventListener("keydown", (e) => {
 document.querySelector(".sel-tools").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-interval]");
   if (!b) return;
-  addInterval(b.dataset.interval);
+  addInterval(b.dataset.interval, $("interval-new").checked);
   b.blur();
 });
 
