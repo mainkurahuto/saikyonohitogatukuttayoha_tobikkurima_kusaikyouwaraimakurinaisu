@@ -1,0 +1,103 @@
+// 説明に入れる画像（images/）を撮り直す道具。アプリの見た目を変えたら、Playwright を入れて「node tools/shots.js」
+const { chromium } = require('playwright');
+const path = require('path');
+const OUT = path.join(__dirname, '..', 'images') + '/';
+const URL = 'file://' + path.join(__dirname, '..', 'index.html');
+(async () => {
+  const b = await chromium.launch();
+  const errs = [];
+  async function page(book, h) {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: h || 820 }, deviceScaleFactor: 1 });
+    const p = await ctx.newPage();
+    p.on('pageerror', e => errs.push(e.message));
+    await p.goto(URL); await p.waitForTimeout(300);
+    if (book === 'arrange') { await p.click('#book-arrange'); await p.waitForTimeout(100); }
+    await p.addStyleTag({ content: `.shot-mark{position:fixed;border:3px solid #ff7a00;border-radius:8px;box-shadow:0 0 0 2px rgba(255,255,255,.6);z-index:9999;pointer-events:none}
+      .shot-badge{position:fixed;z-index:10000;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#ff7a00;color:#fff;font:bold 14px sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.5);pointer-events:none;white-space:nowrap}
+      .daw-guide{display:none!important} #tooltip{display:none!important}` });
+    return p;
+  }
+  // marks: [[selector or {x,y,w,h}, label]]  clip: selector or rect（余白 pad）
+  async function shot(p, name, marks, clip, pad = 8) {
+    await p.evaluate((marks) => {
+      document.querySelectorAll('.shot-mark,.shot-badge').forEach(e => e.remove());
+      for (const [sel, label] of marks) {
+        let r;
+        if (typeof sel === 'string') { const el = document.querySelector(sel); if (!el) { console.log('no ' + sel); continue; } r = el.getBoundingClientRect(); }
+        else r = sel;
+        const m = document.createElement('div'); m.className = 'shot-mark';
+        Object.assign(m.style, { left: (r.x - 4) + 'px', top: (r.y - 4) + 'px', width: (r.width + 2) + 'px', height: (r.height + 2) + 'px' });
+        document.body.append(m);
+        const bd = document.createElement('div'); bd.className = 'shot-badge'; bd.textContent = label;
+        Object.assign(bd.style, { left: (r.x - 14) + 'px', top: (r.y - 16) + 'px' });
+        document.body.append(bd);
+      }
+    }, marks);
+    let r = typeof clip === 'string' ? await (await p.$(clip)).boundingBox() : clip;
+    r = { x: Math.max(0, r.x - pad), y: Math.max(0, r.y - pad - 10), width: r.width + pad * 2, height: r.height + pad * 2 + 10 };
+    await p.screenshot({ path: OUT + name, clip: r });
+    console.log('ok', name);
+  }
+  const box = async (p, sel) => (await p.$(sel)).boundingBox();
+  const union = (...rs) => { const x = Math.min(...rs.map(r => r.x)), y = Math.min(...rs.map(r => r.y)); return { x, y, width: Math.max(...rs.map(r => r.x + r.width)) - x, height: Math.max(...rs.map(r => r.y + r.height)) - y }; };
+
+  // ---------- 作曲編 ----------
+  let p = await page('compose');
+  await shot(p, 'c-app.png', [['#explain', '説明'], ['#daw', '作曲画面'], ['.explain-head .toc-btn', '目次など']], { x: 0, y: 0, width: 1280, height: 820 }, 0);
+  await p.evaluate(() => { state.tracks[1].notes = [[60,64,67],[59,62,67],[57,60,64],[57,60,65]].flatMap((c, k) => c.map(x => ({ pitch: x, start: k * 48, length: 48, velocity: 100 }))); selectTrack(1); });
+  await shot(p, 'c-tracks.png', [['.track:nth-child(2) .name', '1'], ['.track:nth-child(2) [data-action=mute]', 'M'], ['.track:nth-child(2) [data-action=solo]', 'S']], '#tracks');
+  // 音を置く・長さ
+  await p.evaluate(() => { selectTrack(0); state.tracks[0].notes = [{ pitch: 91, start: 24, length: 48, velocity: 100 }]; view.y = 0; render(); });
+  const roll = await box(p, '#roll');
+  const noteRect = await p.evaluate(() => { const n = state.tracks[0].notes[0]; const r = $('roll').getBoundingClientRect(); return { x: r.left + timeToX(n.start), y: r.top + pitchToY(n.pitch), w: n.length * view.unitW }; }).catch(() => null);
+  if (noteRect) await shot(p, 'c-note.png', [[{ x: noteRect.x - 2, y: noteRect.y - 2, width: noteRect.w + 4, height: 18 }, '1'], [{ x: noteRect.x + noteRect.w - 6, y: noteRect.y - 2, width: 10, height: 18 }, '2']], { x: roll.x, y: noteRect.y - 120, width: 520, height: 260 });
+  // コードを光らせる
+  await p.evaluate(() => { setHighlight('track'); selectTrack(0); state.tracks[0].notes = [64, 67, 65, 62].map((x, k) => ({ pitch: x + 12, start: k * 24, length: 24, velocity: 100 })); render(); });
+  const hlr = await box(p, 'label:has(#hl)');
+  await shot(p, 'c-hl.png', [['label:has(#hl)', '1']], union(hlr, { x: roll.x, y: roll.y, width: 620, height: 330 }));
+  await shot(p, 'c-inst.png', [['.track:nth-child(1) select.inst', '音色'], ['.track:nth-child(2) select.inst', '音色']], '#tracks');
+  await p.context().close();
+
+  // ---------- 編曲編 ----------
+  p = await page('arrange', 1500);
+  await shot(p, 'a-add.png', [['.add-track', '1'], ['.track:nth-child(1) .name', '2回クリックで名前']], union(await box(p, '#tracks'), await box(p, '.add-track')));
+  await p.click('#add-drum'); await p.waitForTimeout(100);
+  await shot(p, 'a-drum.png', [['#pads .pad-grid', '1'], ['#pattern', '2'], ['#pads [data-action=pattern]', '3']], '#pads');
+  // コードパッド
+  await p.evaluate(() => { selectTrack(1); state.tracks[1].notes = [[60,64,67],[55,59,62],[57,60,64],[53,57,60]].flatMap((c, k) => c.map(x => ({ pitch: x, start: k * 48, length: 48, velocity: 100 }))); state.chordSeq = [{ deg: 0 }, { deg: 4 }, { deg: 5 }, { deg: 3 }]; render(); });
+  await shot(p, 'a-chordpads.png', [['#chordpads .pad-grid', '1'], ['#chordpads .seq', '2'], ['#rhythm', '3'], ['#chordpads [data-action=seq-insert]', '4']], union(await box(p, '#chordpads .pads-title'), await box(p, '#chordpads [data-action=rhythm]')));
+  // ベース
+  await p.click('#add-synth'); await p.waitForTimeout(150);
+  await p.evaluate(() => { state.synthOpen = null; render(); });
+  await p.evaluate(() => document.querySelector('#chordpads [data-action=bass]').scrollIntoView({ block: 'center' }));
+  await shot(p, 'a-bass.png', [['#bass-pattern', '1'], ['#chordpads [data-action=bass]', '2']], union(await box(p, '#chordpads .bass-title'), await box(p, '#chordpads [data-action=bass]')));
+  // シンセ
+  await p.evaluate(() => { state.synthOpen = state.current; render(); });
+  await p.waitForTimeout(200);
+  await shot(p, 'a-synth.png', [['#synth select[data-preset]', '1'], ['#synth [data-syn=test]', '2'], ['#synth .syn-card:nth-of-type(1)', '3'], ['#synth .env-card', '4']], { x: (await box(p, '#synth')).x, y: (await box(p, '#synth')).y, width: (await box(p, '#synth')).width, height: 470 });
+  // エフェクト（Reverb）
+  await p.evaluate(() => { const t = state.tracks[state.current]; t.synth.fx.reverb.on = true; render(); const el = [...document.querySelectorAll('#synth .syn-card.fx')].find(e => e.textContent.includes('Reverb')); el.id = 'rev-card'; el.scrollIntoView({ block: 'center' }); });
+  await p.waitForTimeout(200);
+  const rev = await box(p, '#rev-card');
+  await shot(p, 'a-reverb.png', [['#rev-card input[type=checkbox]', 'ON'], ['#rev-card .dials, #rev-card .knob', '2']], { x: rev.x - 230, y: rev.y - 60, width: rev.width + 460, height: rev.height + 80 });
+  await p.evaluate(() => { state.synthOpen = null; render(); });
+  // 重ねる
+  await shot(p, 'a-stack.png', [['.sel-tools [data-interval=third]', '1'], ['.sel-new', '2']], await box(p, '.toolbar'), 4);
+  // トラックの細かい設定
+  await shot(p, 'a-mix.png', [['.track.selected [data-prop=pan]', 'パン'], ['.track.selected [data-prop=send]', '響き'], ['.track.selected [data-action=duck]', '3'], ['.track.selected [data-action=fx]', '4']], '.track.selected');
+  // ファイル
+  await p.click('#filemenu summary'); await p.waitForTimeout(100);
+  await shot(p, 'a-file.png', [['[data-file=wav]', '1']], union(await box(p, '#filemenu summary'), await box(p, '.filemenu-list')));
+  await p.click('#filemenu summary');
+  // FX
+  await p.click('#add-fx'); await p.waitForTimeout(100);
+  await p.evaluate(() => { const t = state.tracks[state.current]; t.notes = [{ pitch: 3, start: 96, length: 96, velocity: 100 }, { pitch: 0, start: 192, length: 24, velocity: 100 }]; view.y = 0; render(); });
+  const fr = await box(p, '#roll');
+  await shot(p, 'a-fx.png', [[{ x: fr.x, y: fr.y + 24, width: 80, height: 160 }, '1'], [{ x: fr.x + await p.evaluate(() => timeToX(96)), y: fr.y + 24 + 3 * 20, width: await p.evaluate(() => 96 * view.unitW), height: 20 }, '2'], [{ x: fr.x + await p.evaluate(() => timeToX(192)), y: fr.y + 24, width: await p.evaluate(() => 24 * view.unitW), height: 20 }, '3']], { x: fr.x, y: fr.y, width: 900, height: 230 });
+  // ループ
+  await p.evaluate(() => setLoop(3, 5));
+  const rr = await box(p, '#roll');
+  await shot(p, 'a-loop.png', [[{ x: rr.x + 80, y: rr.y, width: 820, height: 22 }, '小節番号の所をドラッグ']], { x: rr.x, y: rr.y, width: 900, height: 150 });
+  console.log(errs);
+  await b.close();
+})();
