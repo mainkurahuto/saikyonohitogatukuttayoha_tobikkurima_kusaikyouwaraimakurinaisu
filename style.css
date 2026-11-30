@@ -511,3 +511,8 @@ body:not(.book-arrange) .arrange-only { display: none !important; }
 /* 説明の中の「編曲編へ →」ボタン */
 .lesson .goto-btn, .goto-btn { display: inline-block; margin: 6px 0; padding: 8px 18px; border: none; border-radius: 999px; background: #1f1f24; color: #fff; font-weight: bold; font-size: 15px; cursor: pointer; }
 .lesson .goto-btn:hover, .goto-btn:hover { background: #f2a541; color: #1a1408; }
+
+/* 「重ねる：3度上・オク下・オク上」 */
+.sel-tools { display: inline-flex; align-items: center; gap: 4px; }
+.sel-tools .label { font-size: 12px; color: #a1a3aa; margin-right: 2px; }
+.sel-tools button { padding: 0 10px; }

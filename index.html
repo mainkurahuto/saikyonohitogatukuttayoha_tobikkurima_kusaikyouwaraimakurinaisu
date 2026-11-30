@@ -106,6 +106,12 @@
           <select id="hl"></select>
         </label>
         <button id="clear">このトラックを消す</button>
+        <span class="sel-tools" title="選んだ音（選んでいないときは、編集中のトラックの音全部）に重ねる">
+          <span class="label">重ねる</span>
+          <button data-interval="third">3度上</button>
+          <button data-interval="octdown">オク下</button>
+          <button data-interval="octup">オク上</button>
+        </span>
         <label>ループ
           <select id="loop-from" aria-label="ループの始まりの小節"></select>〜<select id="loop-to" aria-label="ループの終わりの小節"></select>小節
         </label>

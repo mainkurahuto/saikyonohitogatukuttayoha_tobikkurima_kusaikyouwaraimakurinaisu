@@ -198,6 +198,46 @@ function copySelected() {
   };
 }
 
+// ---------- 3度上・オク下・オク上を足す ----------
+// 選んだ音（選んでいなければ、そのトラックの音全部）に、3度上（スケールの音で2つ上）・1オクターブ下・1オクターブ上の音を重ねる
+// 3度上は、今のキーとスケールに合わせて「長3度（半音4つ）」か「短3度（半音3つ）」を自動で選ぶ
+function thirdAbove(p) {
+  const steps = SCALE_TYPES[state.scale].steps;
+  const deg = (q) => ((q - state.key) % 12 + 12) % 12;
+  const inScale = (q) => steps.includes(deg(q));
+  if (steps.length === 7 && inScale(p)) {          // 7音のスケール：スケールの中で2つ上
+    const i = steps.indexOf(deg(p)), j = i + 2;
+    return p - deg(p) + steps[j % 7] + (j >= 7 ? 12 : 0);
+  }
+  if (inScale(p + 4) && !inScale(p + 3)) return p + 4;   // ペンタトニックなど・スケールの外の音
+  if (inScale(p + 3) && !inScale(p + 4)) return p + 3;
+  if (!inScale(p + 3) && !inScale(p + 4)) {           // どちらもスケールにないときは、近いスケールの音
+    if (inScale(p + 5)) return p + 5;
+    if (inScale(p + 2)) return p + 2;
+  }
+  return p + 4;
+}
+function addInterval(kind) {
+  const track = state.tracks[state.current];
+  if (drumView()) return;
+  const src = state.selected.size ? [...state.selected] : [...track.notes];
+  if (!src.length) return;
+  pushHistory();
+  const made = [];
+  for (const n of src) {
+    const p = kind === "third" ? thirdAbove(n.pitch) : kind === "octdown" ? n.pitch - 12 : n.pitch + 12;
+    if (p < BOTTOM || p > TOP) continue;
+    if (track.notes.some((m) => m.pitch === p && m.start === n.start)) continue;   // もう同じ音があるなら足さない
+    const m = { pitch: p, start: n.start, length: n.length, velocity: n.velocity };
+    track.notes.push(m);
+    made.push(m);
+  }
+  // 足した音を選んだ状態にする（すぐ動かしたり消したりできるように）
+  state.selected = new Set(made);
+  if (made.length) preview(made[0].pitch, made[0].velocity);
+  render();
+}
+
 function deleteSelected() {
   if (state.selected.size === 0) return;
   pushHistory();

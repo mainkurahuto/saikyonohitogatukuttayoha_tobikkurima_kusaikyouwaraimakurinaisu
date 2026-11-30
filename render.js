@@ -7,6 +7,7 @@
 function render() {
   // 分割／タブの切り替え：body のクラスを変えるだけ。隠す・出すは CSS がやる
   document.body.className = "mode-" + state.mode + " show-" + state.tab + (state.book === "arrange" ? " book-arrange" : "");
+  document.querySelectorAll(".sel-tools button").forEach((b) => { b.disabled = drumView(); });   // ドラム・FX では使えない
   $("btn-split").classList.toggle("active", state.mode === "split");
   $("btn-tab").classList.toggle("active", state.mode === "tab");
   $("tab-explain").classList.toggle("active", state.tab === "explain");

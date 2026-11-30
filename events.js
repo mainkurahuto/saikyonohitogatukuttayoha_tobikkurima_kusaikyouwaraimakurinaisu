@@ -430,6 +430,14 @@ window.addEventListener("keydown", (e) => {
 });
 
 
+// 「重ねる：3度上・オク下・オク上」
+document.querySelector(".sel-tools").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-interval]");
+  if (!b) return;
+  addInterval(b.dataset.interval);
+  b.blur();
+});
+
 $("book-compose").addEventListener("click", () => switchBook("compose"));
 $("book-arrange").addEventListener("click", () => switchBook("arrange"));
 
