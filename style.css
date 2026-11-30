@@ -538,3 +538,24 @@ details.more > summary::before { content: "▶"; display: inline-block; margin-r
 details.more[open] > summary::before { transform: rotate(90deg); }
 .more-label { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px; background: #e6dcc6; color: #6b5a36; font-size: 11px; font-weight: normal; }
 .more-body { padding: 0 14px 6px; }
+
+/* ===== やってみようを読み飛ばさないように ===== */
+.box-try { position: relative; border: 2px solid #f0b977; }
+.box-try.done { border-color: #7fbf8f; background: #e7f3e9; }
+.box-try.done .box-label { color: #1f6b3a; }
+.try-done { display: block; width: 100%; margin: 8px 0 2px; min-height: 36px; border: none; border-radius: 8px; background: #f2a541; color: #1a1408; font-weight: bold; cursor: pointer; }
+.box-try.done .try-done { background: #c9e6d0; color: #1f6b3a; font-weight: normal; }
+.box-try.pulse { animation: try-pulse 0.6s ease-in-out 3; }
+@keyframes try-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(242,165,65,0); } 50% { box-shadow: 0 0 0 8px rgba(242,165,65,0.55); } }
+.try-progress { font-size: 11px; color: #b4620a; font-weight: bold; margin-left: 6px; white-space: nowrap; }
+.try-progress.done { color: #1f6b3a; }
+.nav-msg { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; background: #fbe9d3; color: #6e3606; font-size: 13px; line-height: 1.6; }
+.nav-msg[hidden] { display: none; }
+.daw-guide { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; padding: 6px 10px; border-radius: 8px; background: #25272c; font-size: 13px; color: #c9cad0; }
+.daw-guide .dg-label { padding: 1px 8px; border-radius: 999px; background: #3a3d45; font-size: 11px; }
+.daw-guide .dg-step { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.daw-guide .dg-try { color: #7fcf98; white-space: nowrap; }
+.daw-guide.pending { background: #3a2a14; }
+.daw-guide.pending .dg-try { color: #f2a541; font-weight: bold; }
+.daw-guide .dg-go { min-height: 30px; padding: 0 12px; white-space: nowrap; }
+.daw-guide.pending .dg-go { background: #f2a541; color: #1a1408; border-color: #f2a541; }

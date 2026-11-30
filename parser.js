@@ -360,7 +360,88 @@ function updateTryChecks() {
     const r = evalCheck(el.dataset.check);
     el.classList.toggle("done", r.ok);
     el.textContent = r.ok ? "✓ できた！" : "まだ：" + r.parts.filter((p) => p.have < p.need).map((p) => p.label + " " + Math.min(p.have, p.need) + "／" + p.need + p.unit).join("　");
+    // 確認が通ったら、「やった！」も自動で付ける
+    const box = el.closest(".box-try");
+    if (r.ok && box && box.dataset.tryKey && !TRY_DONE.has(box.dataset.tryKey)) { TRY_DONE.add(box.dataset.tryKey); saveTryDone(); markTryBoxes(); }
   });
+}
+
+// ---------- 「やってみよう」を読み飛ばさないように ----------
+// やってみようの箱ごとに「やった！」ボタンを付けて、押したか覚えておく（ブラウザに保存）
+// 「次へ」を押したとき、まだのものがあれば、そこまでスクロールして知らせる（もう一度押せば進める）
+// 「もっと知りたい人へ」の中のやってみようは、やらなくてもいい
+const TRY_DONE = new Set();
+try { JSON.parse(localStorage.getItem("zero8-try") || "[]").forEach((k) => TRY_DONE.add(k)); } catch (err) { /* 保存できなくても動く */ }
+function saveTryDone() { try { localStorage.setItem("zero8-try", JSON.stringify([...TRY_DONE])); } catch (err) { /* 保存できなくても動く */ } }
+// 今のステップの、やらないといけないやってみようの箱
+const requiredTries = () => [...document.querySelectorAll("#lesson .box-try")].filter((b) => !b.closest("details.more"));
+function tryProgress() {
+  const list = requiredTries();
+  return { done: list.filter((b) => TRY_DONE.has(b.dataset.tryKey)).length, total: list.length, first: list.find((b) => !TRY_DONE.has(b.dataset.tryKey)) };
+}
+// 箱に「やった！」ボタンを付けて、印を付け直す
+function markTryBoxes() {
+  document.querySelectorAll("#lesson .box-try").forEach((box, k) => {
+    if (!box.dataset.tryKey) {
+      box.dataset.tryKey = state.book + ":" + order[state.step] + ":" + k;
+      const b = document.createElement("button");
+      b.className = "try-done";
+      box.append(b);
+    }
+    const done = TRY_DONE.has(box.dataset.tryKey);
+    box.classList.toggle("done", done);
+    const b = box.querySelector(".try-done");
+    b.textContent = done ? "✓ やった！（押すと取り消し）" : "やったら押す → やった！";
+  });
+  const p = tryProgress();
+  const label = p.total ? "やってみよう " + p.done + "／" + p.total + (p.done === p.total ? " ✓" : "") : "";
+  $("try-progress").textContent = label;
+  $("try-progress").classList.toggle("done", p.total > 0 && p.done === p.total);
+  renderDawGuide();
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".try-done");
+  if (!b) return;
+  const key = b.closest(".box-try").dataset.tryKey;
+  TRY_DONE.has(key) ? TRY_DONE.delete(key) : TRY_DONE.add(key);
+  saveTryDone();
+  nextWarned = false;
+  markTryBoxes();
+  if (!tryProgress().first) $("nav-msg").hidden = true;   // 全部できたら「まだ残ってます」を消す
+});
+// まだのやってみようまでスクロールして、ピカッと光らせる
+function showPendingTry() {
+  const p = tryProgress();
+  if (!p.first) return false;
+  const box = $("lesson");
+  box.scrollTo({ top: p.first.offsetTop - 60, behavior: "smooth" });
+  p.first.classList.remove("pulse");
+  void p.first.offsetWidth;   // アニメーションをもう一度動かすため
+  p.first.classList.add("pulse");
+  return true;
+}
+let nextWarned = false;   // 「まだ残ってます」をもう出したか（もう一度押したら進む）
+function tryNext() {
+  if (state.step >= order.length - 1) return;
+  if (state.panel === "lesson" && !nextWarned && tryProgress().first) {
+    nextWarned = true;
+    showPendingTry();
+    $("nav-msg").textContent = "まだ「やってみよう」が残ってます！やってから「やった！」を押してね（もう一度「次へ」を押すと、そのまま進めます）";
+    $("nav-msg").hidden = false;
+    return;
+  }
+  goToStep(state.step + 1);
+}
+
+// 作曲画面の上の、説明への案内（今のステップ・やってみようの進み具合・「説明を見る」）
+function renderDawGuide() {
+  const g = $("daw-guide");
+  if (!g || !steps[order[state.step]]) return;
+  const p = state.panel === "lesson" ? tryProgress() : { done: 0, total: 0 };
+  const left = p.total - p.done;
+  g.querySelector(".dg-step").textContent = (state.book === "arrange" ? "編曲編" : "作曲編") + " STEP " + (state.step + 1) + "「" + steps[order[state.step]].title + "」";
+  g.querySelector(".dg-try").textContent = p.total ? (left ? "やってみよう 残り " + left + " 個" : "やってみよう 全部できた！") : "";
+  g.classList.toggle("pending", left > 0);
 }
 
 // :::quiz の中身を読む
@@ -551,6 +632,7 @@ function renderExplain() {
   }
   syncSoundButtons();   // 作り直したボタンにも、再生中の印を付け直す
   markHlButtons();
+  markTryBoxes();       // やってみように「やった！」ボタンを付ける
   updateTryChecks();
   markDirty();          // 開いているステップも自動保存する
 
@@ -563,7 +645,7 @@ function renderExplain() {
 
 // ステップを移動する。anchor があればその見出しまでスクロール
 function goToStep(i, anchor) {
-  if (i !== state.step) stopSound();   // 別のステップに移ったら、流れている音声は止める
+  if (i !== state.step) { stopSound(); nextWarned = false; $("nav-msg").hidden = true; }   // 別のステップに移ったら、流れている音声は止める
   state.step = i;
   state.panel = "lesson";
   renderExplain();

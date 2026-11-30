@@ -36,6 +36,7 @@
     <section id="explain" class="panel explain">
       <div class="explain-head">
         <p class="step-no" id="step-no"></p>
+        <span id="try-progress" class="try-progress"></span>
         <div class="spacer"></div>
         <button id="toc-btn" class="toc-btn">目次</button>
         <button id="glossary-btn" class="toc-btn">用語</button>
@@ -48,6 +49,7 @@
       <div id="chart" class="toc" hidden></div>
       <div id="qol" class="toc lesson" hidden></div>
       <article id="lesson" class="lesson"></article>
+      <p id="nav-msg" class="nav-msg" hidden></p>
       <div class="nav-buttons">
         <button id="prev">← 前へ</button>
         <button id="next" class="primary">次へ →</button>
@@ -132,6 +134,11 @@
         <input id="project-file" type="file" accept=".json,application/json" hidden>
       </div>
 
+      <!-- 説明への案内（今のステップと、やってみようの残り） -->
+      <div id="daw-guide" class="daw-guide">
+        <span class="dg-label">説明</span><span class="dg-step"></span><span class="dg-try"></span>
+        <button class="dg-go">説明を見る →</button>
+      </div>
       <div class="daw-body">
         <div class="side">
           <!-- トラック一覧（中身は render.js が作る） -->

@@ -10,7 +10,14 @@ $("tab-explain").addEventListener("click", () => { state.tab = "explain"; render
 $("tab-daw").addEventListener("click", () => { state.tab = "daw"; render(); });
 
 $("prev").addEventListener("click", () => { if (state.step > 0) goToStep(state.step - 1); });
-$("next").addEventListener("click", () => { if (state.step < order.length - 1) goToStep(state.step + 1); });
+$("next").addEventListener("click", tryNext);   // まだのやってみようがあれば、先に知らせる（parser.js）
+// 作曲画面の上の「説明を見る」：説明を出して、まだのやってみようまで連れていく
+$("daw-guide").addEventListener("click", (e) => {
+  if (!e.target.closest("button")) return;
+  if (state.panel !== "lesson") { state.panel = "lesson"; renderExplain(); }
+  if (state.mode === "tab") { state.tab = "explain"; render(); }
+  if (!showPendingTry()) $("lesson").scrollTo({ top: 0, behavior: "smooth" });
+});
 
 // 順番を選ぶボタン（本文でも目次でも）
 document.addEventListener("click", (e) => {
