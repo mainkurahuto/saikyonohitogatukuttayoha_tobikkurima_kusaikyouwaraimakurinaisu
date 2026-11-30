@@ -49,6 +49,9 @@ document.addEventListener("click", (e) => {
     const v = h.dataset.hl;
     setHighlight(v === "off" || v === state.highlight ? "" : v);
   }
+  // 「編曲編へ」ボタン
+  const g = e.target.closest(".goto-btn");
+  if (g && BOOKS[g.dataset.goto]) switchBook(g.dataset.goto);
 });
 
 // シークバー付きのプレーヤーを流したら、ボタンの音声は止める（2つ同時に鳴らないように）

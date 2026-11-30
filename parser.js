@@ -10,7 +10,7 @@ const ORDER_BLOCKS = [];   // :::order（順番を選ぶ）を読み込んだも
 // Unity と同じ書き方のタグ（<size=20> <color=red> <mark=yellow> <play=...>）を HTML に置き換える
 // <b> <i> <u> <s> はもともと HTML にあるので、そのまま使える
 // 行の先頭がこれなら「HTMLの行」ではなく普通の文として扱う
-const RICH_TAG = /^[<＜]\s*\/?\s*(size|color|mark|play|sound|hl|strikethrough|underline|b|i|u|s)\b/i;
+const RICH_TAG = /^[<＜]\s*\/?\s*(size|color|mark|play|sound|hl|goto|strikethrough|underline|b|i|u|s)\b/i;
 
 // Unity の別名 → HTML のタグ
 const TAG_ALIAS = { strikethrough: "s", underline: "u" };
@@ -44,6 +44,9 @@ function richTags(text) {
     // <hl=C>Cを光らせる</hl> → 作曲画面でそのコードの音の行を光らせるボタン（track で小節ごと、off で消す）
     .replace(/<hl=([^>]+)>(.*?)<\/hl>/gi, (_, v, label) =>
       '<button class="hl-btn" data-hl="' + v.trim() + '"><span class="hl-dot"></span>' + (label || v) + "</button>")
+    // <goto=arrange>編曲編へ</goto> → 押すと、その編（compose：作曲編／arrange：編曲編）に切り替わるボタン
+    .replace(/<goto=([^>]+)>(.*?)<\/goto>/gi, (_, v, label) =>
+      '<button class="goto-btn" data-goto="' + v.trim() + '">' + (label || v) + " →</button>")
     // <play=C4 E4 G4>ラベル</play> → 押すと鳴るボタン
     .replace(/<play=([^>]+)>(.*?)<\/play>/gi, (_, v, label) =>
       '<button class="play-btn" data-play="' + v + '">▶ ' + (label || "聴く") + "</button>")
