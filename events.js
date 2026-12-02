@@ -469,3 +469,26 @@ $("metronome").addEventListener("click", (e) => {
   e.target.setAttribute("aria-pressed", state.metronome);
   e.target.blur();
 });
+
+// ---------- 説明の画像を大きく見る ----------
+// 画像をクリックすると、画面いっぱいに大きく出す。もう一度クリック・× ・Esc で閉じる
+function openZoom(img) {
+  const z = $("zoom"), zi = $("zoom-img");
+  zi.src = img.src;
+  zi.alt = img.alt;
+  $("zoom-cap").textContent = img.alt;
+  // 小さい画像も読みやすいように、元の大きさの2倍まで広げる（画面からはみ出さない範囲で）
+  const maxW = window.innerWidth * 0.94, maxH = window.innerHeight * 0.84;
+  const big = img.src.includes("images/") ? 1.15 : 2.2;   // images/ の画像は2倍の細かさで撮ってある
+  const k = Math.min(big, maxW / img.naturalWidth, maxH / img.naturalHeight);
+  zi.style.width = Math.round(img.naturalWidth * k) + "px";
+  zi.style.height = Math.round(img.naturalHeight * k) + "px";
+  z.hidden = false;
+}
+const closeZoom = () => { $("zoom").hidden = true; };
+document.addEventListener("click", (e) => {
+  const img = e.target.closest(".lesson img, #qol img");
+  if (img && img.naturalWidth) { openZoom(img); return; }
+  if (!$("zoom").hidden && e.target.closest("#zoom")) closeZoom();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("zoom").hidden) { closeZoom(); e.stopPropagation(); } }, true);

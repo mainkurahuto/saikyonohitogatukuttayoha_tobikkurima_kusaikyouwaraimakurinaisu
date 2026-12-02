@@ -568,3 +568,12 @@ details.more[open] > summary::before { transform: rotate(90deg); }
 details.read-fold { margin: 6px 0 10px; border-left: 3px solid #d8cfbd; padding-left: 10px; }
 details.read-fold > summary { cursor: pointer; color: #8a7d62; font-size: 13px; padding: 4px 0; }
 details.read-fold[open] > summary { color: #4a4438; }
+
+/* ===== 説明の画像を大きく見る ===== */
+.lesson img { cursor: zoom-in; transition: box-shadow 0.15s; }
+.lesson img:hover { box-shadow: 0 0 0 3px #f2a541; }
+.zoom { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(10, 10, 12, 0.88); cursor: zoom-out; }
+.zoom[hidden] { display: none; }
+.zoom img { max-width: 94vw; max-height: 84vh; border-radius: 10px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); image-rendering: auto; }
+.zoom-cap { margin: 0; max-width: 90vw; color: #f1f1f3; font-size: 15px; text-align: center; line-height: 1.6; }
+.zoom-close { position: absolute; top: 14px; right: 18px; width: 44px; height: 44px; border-radius: 50%; font-size: 22px; }

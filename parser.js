@@ -673,6 +673,12 @@ function renderExplain() {
   syncSoundButtons();   // 作り直したボタンにも、再生中の印を付け直す
   markHlButtons();
   if (readQuick && state.panel === "lesson") makeQuick($("lesson"));   // さくっと：説明をたたむ
+  // images/ の画像は2倍の細かさで撮ってあるので、説明の中では半分の大きさで出す（クリックで大きく見られる）
+  $("lesson").querySelectorAll('img[src^="images/"]').forEach((img) => {
+    const fit = () => { img.style.width = img.naturalWidth / 2 + "px"; };
+    img.complete && img.naturalWidth ? fit() : img.addEventListener("load", fit, { once: true });
+    img.title = "クリックで大きく見る";
+  });
   markTryBoxes();       // やってみように「やった！」ボタンを付ける
   updateTryChecks();
   markDirty();          // 開いているステップも自動保存する

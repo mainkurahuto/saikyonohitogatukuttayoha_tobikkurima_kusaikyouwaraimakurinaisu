@@ -1,4 +1,5 @@
 // 説明に入れる画像（images/）を撮り直す道具。アプリの見た目を変えたら、Playwright を入れて「node tools/shots.js」
+// 画像は2倍の細かさで撮る（説明の中では半分の大きさで出して、クリックで大きくしたときもくっきり見えるように）
 const { chromium } = require('playwright');
 const path = require('path');
 const OUT = path.join(__dirname, '..', 'images') + '/';
@@ -7,7 +8,7 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
   const b = await chromium.launch();
   const errs = [];
   async function page(book, h) {
-    const ctx = await b.newContext({ viewport: { width: 1280, height: h || 820 }, deviceScaleFactor: 1 });
+    const ctx = await b.newContext({ viewport: { width: 1280, height: h || 820 }, deviceScaleFactor: 2 });
     const p = await ctx.newPage();
     p.on('pageerror', e => errs.push(e.message));
     await p.goto(URL); await p.waitForTimeout(300);
