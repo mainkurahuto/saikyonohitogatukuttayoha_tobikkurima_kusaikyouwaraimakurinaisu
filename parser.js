@@ -366,6 +366,46 @@ function updateTryChecks() {
   });
 }
 
+// ---------- 説明の量：じっくり／さくっと ----------
+// さくっと：見出しごとに、「このステップでやること」「やってみよう」「できたら次へ」と画像・ボタンだけ出して、
+// ほかの説明（座学）は「説明を読む」の折りたたみに入れる。押せばいつでも読める
+let readQuick = false;
+try { readQuick = localStorage.getItem("zero8-read") === "quick"; } catch (err) { /* 保存できなくても動く */ }
+const KEEP_QUICK = (el) => el.matches(".box-goal, .box-try, .box-next, h3") || !!el.querySelector("img, .goto-btn");
+function makeQuick(box) {
+  const nodes = [...box.children].slice(1);   // 最初の h2（ステップの名前）はそのまま
+  let fold = null, section = null;
+  const newFold = (label) => {
+    fold = document.createElement("details");
+    fold.className = "read-fold";
+    fold.innerHTML = "<summary>" + label + "</summary>";
+    return fold;
+  };
+  for (const el of nodes) {
+    if (el.matches("h3")) { section = el; fold = null; continue; }
+    if (KEEP_QUICK(el)) { fold = null; continue; }
+    if (!fold) {
+      newFold(section ? "「" + section.textContent + "」の説明を読む" : "説明を読む");
+      el.before(fold);
+    }
+    fold.append(el);
+  }
+}
+function renderReadMode() {
+  $("read-full").classList.toggle("active", !readQuick);
+  $("read-quick").classList.toggle("active", readQuick);
+  $("explain").classList.toggle("quick", readQuick);
+}
+function setReadMode(quick) {
+  readQuick = quick;
+  try { localStorage.setItem("zero8-read", quick ? "quick" : "full"); } catch (err) { /* 保存できなくても動く */ }
+  renderReadMode();
+  renderExplain();
+}
+$("read-full").addEventListener("click", (e) => { setReadMode(false); e.target.blur(); });
+$("read-quick").addEventListener("click", (e) => { setReadMode(true); e.target.blur(); });
+renderReadMode();
+
 // ---------- 「やってみよう」を読み飛ばさないように ----------
 // やってみようの箱ごとに「やった！」ボタンを付けて、押したか覚えておく（ブラウザに保存）
 // 「次へ」を押したとき、まだのものがあれば、そこまでスクロールして知らせる（もう一度押せば進める）
@@ -632,6 +672,7 @@ function renderExplain() {
   }
   syncSoundButtons();   // 作り直したボタンにも、再生中の印を付け直す
   markHlButtons();
+  if (readQuick && state.panel === "lesson") makeQuick($("lesson"));   // さくっと：説明をたたむ
   markTryBoxes();       // やってみように「やった！」ボタンを付ける
   updateTryChecks();
   markDirty();          // 開いているステップも自動保存する

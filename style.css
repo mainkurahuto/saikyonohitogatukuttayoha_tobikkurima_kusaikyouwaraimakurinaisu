@@ -559,3 +559,12 @@ details.more[open] > summary::before { transform: rotate(90deg); }
 .daw-guide.pending .dg-try { color: #f2a541; font-weight: bold; }
 .daw-guide .dg-go { min-height: 30px; padding: 0 12px; white-space: nowrap; }
 .daw-guide.pending .dg-go { background: #f2a541; color: #1a1408; border-color: #f2a541; }
+
+/* ===== 説明の量：じっくり／さくっと ===== */
+.read-mode { display: flex; align-items: center; gap: 4px; margin: 0 0 10px; font-size: 12px; color: #6b6458; }
+.read-mode span { margin-right: 4px; }
+.read-mode button { min-height: 28px; padding: 0 10px; border: 1px solid #d8cfbd; border-radius: 999px; background: transparent; font-size: 12px; color: #4a4438; cursor: pointer; }
+.read-mode button.active { background: #1d1d1f; border-color: #1d1d1f; color: #f6f4ef; }
+details.read-fold { margin: 6px 0 10px; border-left: 3px solid #d8cfbd; padding-left: 10px; }
+details.read-fold > summary { cursor: pointer; color: #8a7d62; font-size: 13px; padding: 4px 0; }
+details.read-fold[open] > summary { color: #4a4438; }

@@ -43,6 +43,12 @@
         <button id="chart-btn" class="toc-btn">早見表</button>
         <button id="qol-btn" class="toc-btn">QOL</button>
       </div>
+      <!-- 説明の量：じっくり（全部）／さくっと（やってみようと画像だけ。説明は押すと開く） -->
+      <div class="read-mode" role="group" aria-label="説明の量">
+        <span>説明</span>
+        <button id="read-full" class="active">じっくり</button>
+        <button id="read-quick">さくっと（手を動かす所だけ）</button>
+      </div>
       <!-- 目次・用語・本文（中身は lessons.js と glossary.js から parser.js が作る） -->
       <div id="toc" class="toc" hidden></div>
       <div id="glossary" class="toc" hidden></div>
