@@ -137,9 +137,16 @@ function drawRoll() {
 
   // 音：ほかのトラックは薄く、編集中のトラックははっきり（楽器とドラムは行の並びが違うので、同じ種類だけ重ねる）
   ctx.font = "11px sans-serif";
-  const curType = state.tracks[state.current].type;
-  state.tracks.forEach((t, i) => { if (i !== state.current && t.type === curType) drawNotes(t, 0.3, false); });
-  drawNotes(state.tracks[state.current], 1, true);
+  const cur = state.tracks[state.current];
+  if (cur) {
+    state.tracks.forEach((t, i) => { if (i !== state.current && t.type === cur.type) drawNotes(t, 0.3, false); });
+    drawNotes(cur, 1, true);
+  } else {   // トラックがまだ1つもない（DTM編の最初）
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    ctx.font = "bold 15px sans-serif";
+    ctx.fillText("トラックがまだありません。説明を読んで、左下のボタンでトラックを足そう", KEY_W + 24, RULER_H + 40);
+    ctx.font = "11px sans-serif";
+  }
 
   // 範囲選択の四角
   if (drag && drag.mode === "select") {
@@ -265,7 +272,7 @@ function drawVelocityLane() {
   ctx.fillStyle = "rgba(255,255,255,0.06)";   // 真ん中（64）の目安線
   ctx.fillRect(KEY_W, Math.round(base - span / 2), W - KEY_W, 1);
   const track = state.tracks[state.current];
-  for (const n of track.notes) {
+  for (const n of track ? track.notes : []) {
     const x = Math.round(timeToX(n.start)) + 1;
     const h = (n.velocity / 127) * span;
     const sel = state.selected.has(n);
@@ -336,6 +343,7 @@ function nearRightEdge(n, x) {
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
 canvas.addEventListener("pointerdown", (e) => {
+  if (!state.tracks[state.current]) return;   // トラックがないときは何もできない
   const { x, y } = posFromEvent(e);
   if (y < RULER_H) {                      // 小節番号の上：ドラッグでループの範囲を決める
     if (x < KEY_W || e.button !== 0) return;

@@ -13,6 +13,7 @@ function liveOn(id, pitch, velocity, padIndex) {
   initAudio();
   audio.resume();
   const track = state.tracks[state.current];
+  if (!track) return;
   const now = audio.currentTime + 0.005;
   if (isDrum(track)) {
     // ドラム：MIDI ノートとしてサンプラーに送る（パッド1 = 36。Pitch・Slice のパッドは鍵盤の範囲で鳴る）

@@ -64,9 +64,6 @@ document.addEventListener("click", (e) => {
     commitSoon(0);
     updateTryChecks();
   }
-  // 「編曲編へ」ボタン
-  const g = e.target.closest(".goto-btn");
-  if (g && BOOKS[g.dataset.goto]) switchBook(g.dataset.goto);
 });
 
 // シークバー付きのプレーヤーを流したら、ボタンの音声は止める（2つ同時に鳴らないように）
@@ -112,6 +109,7 @@ $("key").addEventListener("change", onKeyChange);
 $("scale").addEventListener("change", onKeyChange);
 $("clear").addEventListener("click", () => {
   pushHistory();
+  if (!state.tracks[state.current]) return;
   state.tracks[state.current].notes = [];
   state.selected.clear();
   render();
@@ -251,7 +249,7 @@ $("pads").addEventListener("click", (e) => {
     state.pad = Number(pad.dataset.pad);
     preview(state.pad);
     learnPad(track, state.pad);
-    if (e.detail === 2 && isDrum(track) && state.book === "arrange") { state.padEdit = true; state.synthOpen = null; state.fxEdit = null; }   // ダブルクリックで編集画面
+    if (e.detail === 2 && isDrum(track) && unlocked("drum")) { state.padEdit = true; state.synthOpen = null; state.fxEdit = null; }   // ダブルクリックで編集画面
     render();
     return;
   }
@@ -453,8 +451,6 @@ document.querySelector(".sel-tools").addEventListener("click", (e) => {
   b.blur();
 });
 
-$("book-compose").addEventListener("click", () => switchBook("compose"));
-$("book-arrange").addEventListener("click", () => switchBook("arrange"));
 
 // ---------- ループ・メトロノーム ----------
 function setLoop(a, b) {

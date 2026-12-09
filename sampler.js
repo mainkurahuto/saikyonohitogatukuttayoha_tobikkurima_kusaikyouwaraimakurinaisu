@@ -353,7 +353,7 @@ let scLearn = false;    // サイドチェインの Learn 中か
 
 function padEditTrack() {
   const t = state.tracks[state.current];
-  return state.padEdit && state.book === "arrange" && isDrum(t) ? t : null;
+  return state.padEdit && unlocked("drum") && isDrum(t) ? t : null;
 }
 
 function renderPadEdit() {

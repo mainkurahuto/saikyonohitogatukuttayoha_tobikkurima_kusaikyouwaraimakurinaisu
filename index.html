@@ -12,10 +12,7 @@
   <!-- 上のバー -->
   <header class="topbar">
     <h1>ゼロから8小節</h1>
-    <div class="switch book">
-      <button id="book-compose" class="active">作曲編</button>
-      <button id="book-arrange">編曲編</button>
-    </div>
+    <span class="book-name">DTM編</span>
     <div class="spacer"></div>
     <button id="hint-toggle" class="hint-toggle" title="作曲画面のボタンやつまみにマウスを乗せたとき、用語の説明を出す">用語ヒント：ON</button>
     <span class="label">表示</span>
@@ -49,7 +46,7 @@
         <button id="read-full" class="active">じっくり</button>
         <button id="read-quick">さくっと（手を動かす所だけ）</button>
       </div>
-      <!-- 目次・用語・本文（中身は lessons.js と glossary.js から parser.js が作る） -->
+      <!-- 目次・用語・本文（中身は dtm.js と glossary.js から parser.js が作る） -->
       <div id="toc" class="toc" hidden></div>
       <div id="glossary" class="toc" hidden></div>
       <div id="chart" class="toc" hidden></div>
@@ -114,7 +111,7 @@
           <select id="hl"></select>
         </label>
         <button id="clear">このトラックを消す</button>
-        <span class="sel-tools" title="選んだ音（選んでいないときは、編集中のトラックの音全部）に重ねる">
+        <span class="sel-tools need-stack" title="選んだ音（選んでいないときは、編集中のトラックの音全部）に重ねる">
           <span class="label">重ねる</span>
           <button data-interval="third">3度上</button>
           <button data-interval="octdown">オク下</button>
@@ -131,7 +128,7 @@
           <div class="filemenu-list">
             <button data-file="save">保存（.json）</button>
             <button data-file="open">開く（.json）</button>
-            <button data-file="wav">WAV で書き出す</button>
+            <button data-file="wav" class="need-export">WAV で書き出す</button>
             <button data-file="midi">MIDI で書き出す</button>
             <button data-file="new">新しく作る</button>
             <p>作ったものは、このブラウザに自動で保存されています</p>
@@ -150,11 +147,11 @@
           <!-- トラック一覧（中身は render.js が作る） -->
           <div id="tracks" class="tracks"></div>
           <div class="add-track">
-            <button id="add-inst">＋ 楽器</button>
-            <!-- 編曲編のときだけ出る（作曲編では隠す） -->
-            <button id="add-synth" class="arrange-only">＋ シンセ</button>
-            <button id="add-drum" class="arrange-only">＋ ドラム</button>
-            <button id="add-fx" class="arrange-only">＋ FX</button>
+            <!-- ステップが進むと出てくる（need-…。chords.js の UNLOCKS） -->
+            <button id="add-drum" class="need-drum">＋ ドラム</button>
+            <button id="add-inst" class="need-inst">＋ 楽器</button>
+            <button id="add-synth" class="need-synth">＋ シンセ</button>
+            <button id="add-fx" class="need-fx">＋ FX</button>
           </div>
           <!-- ドラムのパッド（ドラムトラックを選んでいるときだけ出る） -->
           <div id="pads" class="pads" hidden></div>
@@ -208,13 +205,10 @@
     function lesson(text) { LESSON_SOURCES.push(text); }
     const GLOSSARY = [];
     function term(names, text) { GLOSSARY.push({ names: names.split("|").map((s) => s.trim()), text: text }); }
-    const ARRANGE_SOURCES = [];
-    function arrange(text) { ARRANGE_SOURCES.push(text); }
     const QOL_SOURCES = [];
     function qol(text) { QOL_SOURCES.push(text); }
   </script>
-  <script src="lessons.js"></script>
-  <script src="arrange.js"></script>
+  <script src="dtm.js"></script>
   <script src="glossary.js"></script>
   <script src="qol.js"></script>
   <script src="synth.js"></script>

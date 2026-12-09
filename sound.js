@@ -533,6 +533,7 @@ function preview(pitch) {
   initAudio();
   audio.resume();
   const track = state.tracks[state.current];
+  if (!track) return;
   const now = audio.currentTime;
   if (isDrum(track)) playDrum(track, pitch, 110, now);
   else if (isFx(track)) playFx(track, pitch, 110, now, BAR * unitSec());

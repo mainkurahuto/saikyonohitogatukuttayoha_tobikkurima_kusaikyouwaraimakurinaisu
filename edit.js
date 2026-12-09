@@ -4,7 +4,7 @@
 // ================================================
 // 4. 編集の道具（選択・コピペ・元に戻す）
 // ================================================
-const currentNotes = () => state.tracks[state.current].notes;
+const currentNotes = () => (state.tracks[state.current] || { notes: [] }).notes;   // トラックがないときは空
 
 // ---------- 元に戻す・やり直し ----------
 // 曲の中身（トラック・音・シンセ・音量など全部）を文字にして記録する。
@@ -220,7 +220,7 @@ function thirdAbove(p) {
 // newTrack：true なら、同じ音色の新しいトラックを作って、そこに入れる（音量・音色を別々に変えられるように）
 function addInterval(kind, toNewTrack) {
   const track = state.tracks[state.current];
-  if (drumView()) return;
+  if (!track || drumView()) return;
   const src = state.selected.size ? [...state.selected] : [...track.notes];
   if (!src.length) return;
   if (toNewTrack && state.tracks.length >= MAX_TRACKS) { alert("トラックは " + MAX_TRACKS + " 個までです。どれかを消してからもう一度押してください。"); return; }

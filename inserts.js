@@ -158,7 +158,7 @@ const INSERT_NAMES = {
   eq: "EQ（低・中・高）", filter: "Filter（削る）", flanger: "Flanger（シュワー）", phaser: "Phaser（ウワンウワン）",
   reverb: "Reverb（響き）", btp: "BTP（OTT のパクリ）"
 };
-const fxEditTrack = () => (state.fxEdit && state.book === "arrange" && state.tracks.find((t) => t.id === state.fxEdit)) || null;
+const fxEditTrack = () => (state.fxEdit && unlocked("effects") && state.tracks.find((t) => t.id === state.fxEdit)) || null;
 
 function renderFxEdit() {
   const box = $("fxedit");

@@ -116,8 +116,7 @@ async function loadAutosave() {
   if (!validProject(d)) return;
   const ui = d.ui;
   applySong(d);   // 音より先に、音符・設定だけ戻す
-  if (ui && BOOKS[ui.book] && BOOKS[ui.book].steps.length) {
-    if (ui.book !== state.book) switchBook(ui.book);
+  if (ui && ui.book === state.book) {   // 前の作曲編・編曲編のページは引き継がない（曲だけ戻す）
     state.step = Math.max(0, Math.min(order.length - 1, ui.step || 0));
   }
   committed = snapshot();

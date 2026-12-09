@@ -5,11 +5,10 @@ initSynthUI();
 initSynthViews();
 initPadEdit();
 initFxEdit();
-$("book-arrange").disabled = !BOOKS.arrange.steps.length;
 renderLoopSelects();
 loadAutosave();      // 前に作っていたものがあれば戻す
 commitHistory();     // 今の中身を「元に戻す」の出発点にする
-applyBookDaw();      // 作曲編／編曲編で道具を出し分けてから、最初の1回を描く
+applyBookDaw();      // 今までに行ったステップの道具だけ出してから、最初の1回を描く
 renderExplain();
 prepareSoundsIdle(); // ドラムの音などを、ひまなときに作っておく
 

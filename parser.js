@@ -2,7 +2,7 @@
 // ほかのファイルと名前を共有している（<script> で順番に読み込むので、上のファイルで作ったものは下のファイルで使える）
 
 // ================================================
-// 説明（lessons.js の文章 → HTML、目次、クイズ）
+// 説明（dtm.js の文章 → HTML、目次、クイズ）
 // ================================================
 const BOX_LABELS = { try: "やってみよう", tip: "コツ", note: "メモ", goal: "このステップでやること", next: "できたら次へ" };
 const ORDER_BLOCKS = [];   // :::order（順番を選ぶ）を読み込んだもの
@@ -47,7 +47,7 @@ function richTags(text) {
     // <prog=0>コードを入れる</prog> → 押すと、早見表の進行（0 = 一番上）を今のキーでコードトラックに入れるボタン
     .replace(/<prog=(\d+)>(.*?)<\/prog>/gi, (_, v, label) =>
       '<button class="prog-btn" data-insert="' + v + '">' + (label || "コードを入れる") + "</button>")
-    // <goto=arrange>編曲編へ</goto> → 押すと、その編（compose：作曲編／arrange：編曲編）に切り替わるボタン
+    // <goto=dtm>…</goto> → 押すと、その本に切り替わるボタン
     .replace(/<goto=([^>]+)>(.*?)<\/goto>/gi, (_, v, label) =>
       '<button class="goto-btn" data-goto="' + v.trim() + '">' + (label || v) + " →</button>")
     // <play=C4 E4 G4>ラベル</play> → 押すと鳴るボタン
@@ -482,7 +482,7 @@ function renderDawGuide() {
   if (!g || !steps[order[state.step]]) return;
   const p = state.panel === "lesson" ? tryProgress() : { done: 0, total: 0 };
   const left = p.total - p.done;
-  g.querySelector(".dg-step").textContent = (state.book === "arrange" ? "編曲編" : "作曲編") + " STEP " + (state.step + 1) + "「" + steps[order[state.step]].title + "」";
+  g.querySelector(".dg-step").textContent = "STEP " + (state.step + 1) + "「" + steps[order[state.step]].title + "」";
   g.querySelector(".dg-try").textContent = p.total ? (left ? "やってみよう 残り " + left + " 個" : "やってみよう 全部できた！") : "";
   g.classList.toggle("pending", left > 0);
 }
@@ -632,6 +632,7 @@ function tocHtml() {
 
 // 説明パネルを作り直す（音を置くたびに作り直すとスクロールが戻るので、render とは分けてある）
 function renderExplain() {
+  reachStep(state.step);            // 初めて来たステップなら、作曲画面の道具を出す（chords.js）
   const base = order[state.step];   // 今のステップの steps の番号
   const step = steps[base];
   $("step-no").textContent = "STEP " + (state.step + 1) + " / " + order.length;

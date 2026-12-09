@@ -7,7 +7,7 @@
 let nextTrackId = 1;   // 次に作るトラックの目印の番号
 const state = {
   mode: "split",   // "split"（分割）か "tab"（タブ）
-  book: "compose", // 説明の本："compose"（作曲編）か "arrange"（編曲編）
+  book: "dtm",     // 説明の本（v4.0 から DTM編の1冊だけ。前のセーブの「読んでいたページ」と区別する）
   tab: "daw",      // タブ表示のとき見せる方："explain" か "daw"
   step: 0,         // 今のステップ番号
   panel: "lesson", // 説明パネルに出すもの："lesson"（本文）／"toc"（目次）／"glossary"（用語）／"chart"（早見表）／"qol"（便利な機能）
@@ -46,12 +46,10 @@ const state = {
   loop: [0, 8]          // ループする範囲（小節。[0, 8] = 1〜8小節目の全部）
 };
 
-// 最初からある2つのトラック（「新しく作る」でもこれに戻す）
+// 最初からあるトラック（「新しく作る」でもこれに戻す）
+// DTM編は空っぽから始めて、ステップごとに自分で足していく
 function firstTracks() {
-  return [
-    newTrack({ name: "メロディ", role: "melody", color: "#f2a541" }),
-    newTrack({ name: "コード",   role: "chord",  color: "#7aa7e8" })
-  ];
+  return [];
 }
 // トラックを1つ作る（書かなかった所は、最初の値）
 function newTrack(props) {
@@ -64,7 +62,8 @@ function newTrack(props) {
 const MAX_TRACKS = 8;
 
 // コードトラック（早見表などが使う）。消されていたら null
-const chordTrack = () => state.tracks.find((t) => t.role === "chord") || null;
+// role が "chord" のトラック、なければ名前に「コード」が入っている楽器トラック
+const chordTrack = () => state.tracks.find((t) => t.role === "chord") || state.tracks.find((t) => t.type === "inst" && t.name.includes("コード")) || null;
 // コードトラックがなければ作る（早見表の「コードトラックに入れる」用）
 function ensureChordTrack() {
   let t = chordTrack();

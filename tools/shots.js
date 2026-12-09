@@ -11,8 +11,14 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     const ctx = await b.newContext({ viewport: { width: 1280, height: h || 820 }, deviceScaleFactor: 2 });
     const p = await ctx.newPage();
     p.on('pageerror', e => errs.push(e.message));
+    // DTM編は空っぽから始まって、道具もステップで出てくるので、撮る前に用意する
+    // 'compose'：＋ 楽器まで出した画面　'arrange'：道具を全部出した画面。どちらもメロディとコードのトラックを置く
+    await p.addInitScript((n) => { localStorage.clear(); localStorage.setItem('zero8-dtm-reached', n); }, book === 'arrange' ? '11' : '2');
     await p.goto(URL); await p.waitForTimeout(300);
-    if (book === 'arrange') { await p.click('#book-arrange'); await p.waitForTimeout(100); }
+    await p.evaluate(() => {
+      state.tracks.push(newTrack({ name: 'メロディ', role: 'melody', color: '#f2a541' }), newTrack({ name: 'コード', role: 'chord', color: '#7aa7e8' }));
+      selectTrack(0); applyBookDaw();
+    });
     await p.addStyleTag({ content: `.shot-mark{position:fixed;border:3px solid #ff7a00;border-radius:8px;box-shadow:0 0 0 2px rgba(255,255,255,.6);z-index:9999;pointer-events:none}
       .shot-badge{position:fixed;z-index:10000;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#ff7a00;color:#fff;font:bold 14px sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.5);pointer-events:none;white-space:nowrap}
       .daw-guide{display:none!important} #tooltip{display:none!important}` });
@@ -42,7 +48,7 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
   const box = async (p, sel) => (await p.$(sel)).boundingBox();
   const union = (...rs) => { const x = Math.min(...rs.map(r => r.x)), y = Math.min(...rs.map(r => r.y)); return { x, y, width: Math.max(...rs.map(r => r.x + r.width)) - x, height: Math.max(...rs.map(r => r.y + r.height)) - y }; };
 
-  // ---------- 作曲編 ----------
+  // ---------- 最初のほうのステップ（c-） ----------
   let p = await page('compose');
   await shot(p, 'c-app.png', [['#explain', '説明'], ['#daw', '作曲画面'], ['.explain-head .toc-btn', '目次など']], { x: 0, y: 0, width: 1280, height: 820 }, 0);
   await p.evaluate(() => { state.tracks[1].notes = [[60,64,67],[59,62,67],[57,60,64],[57,60,65]].flatMap((c, k) => c.map(x => ({ pitch: x, start: k * 48, length: 48, velocity: 100 }))); selectTrack(1); });
@@ -58,7 +64,7 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
   await shot(p, 'c-inst.png', [['.track:nth-child(1) select.inst', '音色'], ['.track:nth-child(2) select.inst', '音色']], '#tracks');
   await p.context().close();
 
-  // ---------- 編曲編 ----------
+  // ---------- 道具が全部出たあと（a-） ----------
   p = await page('arrange', 1500);
   await shot(p, 'a-add.png', [['.add-track', '1'], ['.track:nth-child(1) .name', '2回クリックで名前']], union(await box(p, '#tracks'), await box(p, '.add-track')));
   await p.click('#add-drum'); await p.waitForTimeout(100);

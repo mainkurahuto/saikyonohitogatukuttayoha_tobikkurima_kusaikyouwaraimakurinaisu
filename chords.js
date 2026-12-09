@@ -214,7 +214,7 @@ function insertBass(track) {
 // コードパッドを出すトラック：メロディ以外の楽器トラック
 const chordPadTrack = () => {
   const t = state.tracks[state.current];
-  return !isPadTrack(t) && t.role !== "melody" ? t : null;
+  return t && !isPadTrack(t) && t.role !== "melody" && !t.name.includes("メロディ") ? t : null;
 };
 
 function renderChordPads() {
@@ -255,46 +255,58 @@ function renderChordPads() {
   box.innerHTML = html;
 }
 
-// 説明のステップ：lessons.js に書いた文章を読み込んで作る
+// 説明のステップ：dtm.js に書いた文章を読み込んで作る
 // （上の関数や決まりごとを全部書き終わってから実行する）
-// 作曲編（lessons.js）と編曲編（arrange.js）は別々の本として読み込み、上のボタンで切り替える
-// :::order・目次・クイズの答えは、本ごとに別々に覚える
+// 前は作曲編・編曲編の2冊だったが、v4.0 から DTM編の1冊だけ（:::order・目次・クイズの答えも1冊ぶん）
 function buildBook(sources, prefix) {
   ORDER_BLOCKS.length = 0;
   const st = sources.map((src, i) => parseLesson(src, prefix + i));
   return { steps: st, blocks: ORDER_BLOCKS.slice(), orderPick: {}, step: 0 };
 }
-const BOOKS = { compose: buildBook(LESSON_SOURCES, ""), arrange: buildBook(ARRANGE_SOURCES, "a") };
-let steps = BOOKS.compose.steps;
+const BOOKS = { dtm: buildBook(LESSON_SOURCES, "") };
+let steps = BOOKS.dtm.steps;
 ORDER_BLOCKS.length = 0;
-ORDER_BLOCKS.push(...BOOKS.compose.blocks);
-state.orderPick = BOOKS.compose.orderPick;
-let order = computeOrder();   // 表示する順番（steps の番号の並び）。コード先・メロ先などで変わる
+ORDER_BLOCKS.push(...BOOKS.dtm.blocks);
+state.orderPick = BOOKS.dtm.orderPick;
+let order = computeOrder();   // 表示する順番（steps の番号の並び）
 
-function switchBook(name) {
-  if (name === state.book || !BOOKS[name].steps.length) return;
-  BOOKS[state.book].step = state.step;
-  state.book = name;
-  const b = BOOKS[name];
-  steps = b.steps;
-  ORDER_BLOCKS.length = 0;
-  ORDER_BLOCKS.push(...b.blocks);
-  state.orderPick = b.orderPick;
-  order = computeOrder();
-  state.step = b.step;
-  state.panel = "lesson";
-  stopSound();
-  $("book-compose").classList.toggle("active", name === "compose");
-  $("book-arrange").classList.toggle("active", name === "arrange");
-  applyBookDaw();
-  renderExplain();
-  $("lesson").scrollTop = 0;
+// ---------- 作曲画面の道具を、ステップが進むと出す ----------
+// キー：道具の名前（body に「u-キー」のクラスが付くと出る。CSS の .need-キー）
+// 値：その道具が出てくるステップ（タイトルの一部）。一度行ったステップの道具は、戻っても出たまま
+const UNLOCKS = {
+  drum: "ドラムを置く",       // ＋ ドラム・キット・パッドを編集
+  inst: "コードを打つ",       // ＋ 楽器
+  synth: "ベースを置く",      // ＋ シンセ・シンセを開く・シンセの音色
+  stack: "オク下を置く",      // 重ねる（3度上・オク下・オク上）
+  fx: "FXとキメを置く",       // ＋ FX
+  effects: "曲を豪華にする",  // エフェクト・BTP
+  mix: "ミックス",            // パン・響き・キックで下げる
+  export: "書き出す"          // WAV で書き出す
+};
+const UNLOCK_KEY = "zero8-dtm-reached";
+let reachedStep = 0;   // 今までに行ったいちばん先のステップ（表示の順番で何番目か）
+try { reachedStep = Number(localStorage.getItem(UNLOCK_KEY)) || 0; } catch (err) { /* 保存できなくても動く */ }
+const unlockStep = (key) => {
+  const i = order.findIndex((n) => steps[n].title.includes(UNLOCKS[key]));
+  return i < 0 ? 0 : i;
+};
+const unlocked = (key) => reachedStep >= unlockStep(key);
+// body に、出してよい道具のクラスを付ける（render の最初に呼ぶ）
+function unlockClasses() {
+  return Object.keys(UNLOCKS).filter(unlocked).map((k) => " u-" + k).join("");
 }
-// 作曲画面の道具を、作曲編／編曲編で分ける（作曲編ではシンセ・ドラム・FX・ミックス・エフェクトなどを隠す）
+// ステップを開いたら呼ぶ。初めて先に進んだら道具を出して描き直す
+function reachStep(i) {
+  if (i <= reachedStep) return;
+  reachedStep = i;
+  try { localStorage.setItem(UNLOCK_KEY, String(i)); } catch (err) { /* 保存できなくても動く */ }
+  applyBookDaw();
+}
+// まだ出ていない道具の画面は閉じてから描く
 function applyBookDaw() {
-  const arrange = state.book === "arrange";
-  document.body.classList.toggle("book-arrange", arrange);
-  if (!arrange) { state.synthOpen = null; state.padEdit = false; state.fxEdit = null; }
+  if (!unlocked("synth")) state.synthOpen = null;
+  if (!unlocked("drum")) state.padEdit = false;
+  if (!unlocked("effects")) state.fxEdit = null;
   render();
 }
 // QOL（便利な機能）のページ：qol.js に書いた文章を、説明と同じ書き方で読み込む
