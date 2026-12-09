@@ -22,7 +22,7 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
   async function shot(p, name, marks, clip, pad = 8) {
     await p.evaluate((marks) => {
       document.querySelectorAll('.shot-mark,.shot-badge').forEach(e => e.remove());
-      for (const [sel, label] of marks) {
+      for (const [sel, label, side] of marks) {
         let r;
         if (typeof sel === 'string') { const el = document.querySelector(sel); if (!el) { console.log('no ' + sel); continue; } r = el.getBoundingClientRect(); }
         else r = sel;
@@ -30,7 +30,7 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
         Object.assign(m.style, { left: (r.x - 4) + 'px', top: (r.y - 4) + 'px', width: (r.width + 2) + 'px', height: (r.height + 2) + 'px' });
         document.body.append(m);
         const bd = document.createElement('div'); bd.className = 'shot-badge'; bd.textContent = label;
-        Object.assign(bd.style, { left: (r.x - 14) + 'px', top: (r.y - 16) + 'px' });
+        Object.assign(bd.style, side === 'r' ? { left: (r.x + r.width - 8) + 'px', top: (r.y + r.height / 2 - 12) + 'px' } : { left: (r.x - 14) + 'px', top: (r.y - 16) + 'px' });   // 'r'：番号を右に出す
         document.body.append(bd);
       }
     }, marks);
@@ -46,7 +46,6 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
   let p = await page('compose');
   await shot(p, 'c-app.png', [['#explain', '説明'], ['#daw', '作曲画面'], ['.explain-head .toc-btn', '目次など']], { x: 0, y: 0, width: 1280, height: 820 }, 0);
   await p.evaluate(() => { state.tracks[1].notes = [[60,64,67],[59,62,67],[57,60,64],[57,60,65]].flatMap((c, k) => c.map(x => ({ pitch: x, start: k * 48, length: 48, velocity: 100 }))); selectTrack(1); });
-  await shot(p, 'c-tracks.png', [['.track:nth-child(2) .name', '1'], ['.track:nth-child(2) [data-action=mute]', 'M'], ['.track:nth-child(2) [data-action=solo]', 'S']], '#tracks');
   // 音を置く・長さ
   await p.evaluate(() => { selectTrack(0); state.tracks[0].notes = [{ pitch: 91, start: 24, length: 48, velocity: 100 }]; view.y = 0; render(); });
   const roll = await box(p, '#roll');
@@ -99,6 +98,28 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
   await p.evaluate(() => setLoop(3, 5));
   const rr = await box(p, '#roll');
   await shot(p, 'a-loop.png', [[{ x: rr.x + 80, y: rr.y, width: 820, height: 22 }, '小節番号の所をドラッグ']], { x: rr.x, y: rr.y, width: 900, height: 150 });
+
+  // ---------- トラックの説明用 ----------
+  p = await page('compose', 1100);
+  await p.evaluate(() => {
+    state.tracks[1].notes = [[60,64,67],[59,62,67],[57,60,64],[57,60,65]].flatMap((c, k) => c.map((x) => ({ pitch: x, start: k * 48, length: 48, velocity: 100 })));
+    state.tracks[0].notes = [72, 74, 76, 79].map((x, k) => ({ pitch: x, start: k * 12, length: 12, velocity: 100 }));
+    selectTrack(0); render(); view.y = (TOP - 81) * ROW_H; render();
+  });
+  await shot(p, 'c-track-parts.png', [['.track:nth-child(1) .name', '1'], ['.track:nth-child(1) [data-action=mute]', '2'], ['.track:nth-child(1) [data-action=solo]', '3'], ['.track:nth-child(1) [data-action=remove]', '4'], ['.track:nth-child(1) select.inst', '5'], ['.track:nth-child(1) .vol', '6'], ['.add-track', '7']], union(await box(p, '#tracks'), await box(p, '.add-track')), 14);
+  const r2 = await box(p, '#roll');
+  const ghost = await p.evaluate(() => ({ x: timeToX(0), y: pitchToY(67), w: 48 * view.unitW * 2, h: pitchToY(59) - pitchToY(67) + 20 }));
+  const mine = await p.evaluate(() => ({ x: timeToX(0), y: pitchToY(79), w: 48 * view.unitW, h: pitchToY(72) - pitchToY(79) + 20 }));
+  await shot(p, 'c-track-ghost.png', [[{ x: r2.x + mine.x, y: r2.y + mine.y, width: mine.w, height: mine.h }, '1'], [{ x: r2.x + ghost.x, y: r2.y + ghost.y, width: ghost.w, height: ghost.h }, '2']], { x: r2.x, y: r2.y, width: 620, height: Math.min(r2.height, ghost.y + ghost.h + 40) });
+  await p.context().close();
+
+  p = await page('arrange', 1500);
+  await p.click('#add-synth'); await p.waitForTimeout(100);
+  await p.evaluate(() => { state.synthOpen = null; render(); });
+  await p.click('#add-drum'); await p.click('#add-fx'); await p.waitForTimeout(100);
+  await p.evaluate(() => { selectTrack(0); });
+  await shot(p, 'a-track-kinds.png', [['.track:nth-child(1) .kind, .track:nth-child(1) select.inst', '楽器'], ['.track:nth-child(3) select.inst', 'シンセ'], ['.track:nth-child(4) .kind', 'ドラム'], ['.track:nth-child(5) .kind', 'FX']], union(await box(p, '#tracks'), await box(p, '.add-track')), 14);
+  await shot(p, 'a-track-tools.png', [['.track.selected .meter', '1', 'r'], ['.track.selected label:has([data-prop=pan])', '2', 'r'], ['.track.selected label:has([data-prop=send])', '3', 'r'], ['.track.selected label:has([data-prop=btp])', '4', 'r'], ['.track.selected [data-action=duck]', '5', 'r'], ['.track.selected [data-action=fx]', '6', 'r'], ['.track.selected .track-tools > .tool-row', '7', 'r']], '.track.selected', 18);
   console.log(errs);
   await b.close();
 })();
