@@ -1,0 +1,24 @@
+# lessons/ の .md を書き換えてプッシュしたら、dtm.js を自動で作り直してコミットする
+name: build-lessons
+on:
+  push:
+    paths:
+      - 'lessons/**'
+      - 'tools/build-lessons.js'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/build-lessons.js
+      - name: commit dtm.js
+        run: |
+          if git diff --quiet -- dtm.js; then echo "変わっていない"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add dtm.js
+          git commit -m "説明を作り直す（lessons/ の .md から）"
+          git push
