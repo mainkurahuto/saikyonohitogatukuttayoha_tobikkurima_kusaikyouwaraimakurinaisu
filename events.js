@@ -56,6 +56,14 @@ document.addEventListener("click", (e) => {
     const v = h.dataset.hl;
     setHighlight(v === "off" || v === state.highlight ? "" : v);
   }
+  // 説明の中の「コードを入れる」ボタン
+  const pb = e.target.closest(".prog-btn");
+  if (pb) {
+    insertProgression(Number(pb.dataset.insert));
+    pb.textContent = "入れました！（Ctrl＋Z で戻せます）";
+    commitSoon(0);
+    updateTryChecks();
+  }
   // 「編曲編へ」ボタン
   const g = e.target.closest(".goto-btn");
   if (g && BOOKS[g.dataset.goto]) switchBook(g.dataset.goto);

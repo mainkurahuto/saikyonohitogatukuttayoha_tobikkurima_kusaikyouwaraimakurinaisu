@@ -577,3 +577,7 @@ details.read-fold[open] > summary { color: #4a4438; }
 .zoom img { max-width: 94vw; max-height: 84vh; border-radius: 10px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); image-rendering: auto; }
 .zoom-cap { margin: 0; max-width: 90vw; color: #f1f1f3; font-size: 15px; text-align: center; line-height: 1.6; }
 .zoom-close { position: absolute; top: 14px; right: 18px; width: 44px; height: 44px; border-radius: 50%; font-size: 22px; }
+
+/* 説明の中の「コードを入れる」ボタン */
+.lesson .prog-btn { display: inline-block; margin: 2px 0; padding: 4px 14px; border: none; border-radius: 999px; background: #7aa7e8; color: #10223d; font-weight: bold; font-size: 14px; cursor: pointer; }
+.lesson .prog-btn:hover { background: #a9c6f0; }
