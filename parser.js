@@ -46,7 +46,7 @@ function richTags(text) {
       '<button class="hl-btn" data-hl="' + v.trim() + '"><span class="hl-dot"></span>' + (label || v) + "</button>")
     // <prog=0>コードを入れる</prog> → 押すと、早見表の進行（0 = 一番上）を今のキーでコードトラックに入れるボタン
     .replace(/<prog=(\d+)>(.*?)<\/prog>/gi, (_, v, label) =>
-      '<button class="prog-btn" data-insert="' + v + '">' + (label || "コードを入れる") + "</button>")
+      '<button class="prog-btn need-assist" data-insert="' + v + '">' + (label || "コードを入れる") + "</button>")
     // <goto=dtm>…</goto> → 押すと、その本に切り替わるボタン
     .replace(/<goto=([^>]+)>(.*?)<\/goto>/gi, (_, v, label) =>
       '<button class="goto-btn" data-goto="' + v.trim() + '">' + (label || v) + " →</button>")

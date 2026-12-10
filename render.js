@@ -146,7 +146,7 @@ function renderPads() {
       '<button data-action="load">自分の音を読み込む</button>' +
       (custom ? '<button data-action="reset">元の音に戻す</button>' : "") +
     "</div>" +
-    '<div class="pad-pattern"><select id="pattern" aria-label="リズムの型">' +
+    '<div class="pad-pattern need-assist"><select id="pattern" aria-label="リズムの型">' +
       DRUM_PATTERNS.map((p, k) => '<option value="' + k + '"' + (k === lastPattern ? " selected" : "") + ">" + p.name + "</option>").join("") +
     '</select><button data-action="pattern">型を入れる</button></div>';
   box.innerHTML = html;

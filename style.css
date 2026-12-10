@@ -507,7 +507,7 @@ svg.env { width: 100%; height: 50px; margin: 2px 0 4px; background: #1a1b1f; bor
 
 /* 作曲編では、編曲編の道具（シンセ・ドラム・FX の追加、パン・響き・BTP・エフェクト、キットなど）を隠す */
 /* まだ出てきていない道具（ステップが進むと出る。chords.js の UNLOCKS） */
-body:not(.u-drum) .need-drum, body:not(.u-inst) .need-inst, body:not(.u-synth) .need-synth, body:not(.u-stack) .need-stack,
+body:not(.u-drum) .need-drum, body:not(.u-inst) .need-inst, body:not(.u-synth) .need-synth, body:not(.u-assist) .need-assist,
 body:not(.u-fx) .need-fx, body:not(.u-effects) .need-effects, body:not(.u-mix) .need-mix, body:not(.u-export) .need-export { display: none !important; }
 
 /* 説明の中の「編曲編へ →」ボタン */

@@ -81,7 +81,7 @@ function chartHtml() {
     html += '<p class="prog-chords">' + cs.map((c) => '<span class="prog-chord"><b>' + c.name + "</b><small>" + c.degree + "</small></span>").join('<span class="prog-arrow">→</span>') + "</p>";
     html += '<p class="prog-memo">' + p.memo + "</p>";
     html += '<div class="prog-buttons"><button class="play-btn" data-play="' + cs.map((c) => chordSpec(c, 2)).join(" ") + ' bpm=120">▶ 聴く</button>' +
-            '<button class="prog-insert" data-insert="' + i + '">コードトラックに入れる</button></div>';
+            '<button class="prog-insert need-assist" data-insert="' + i + '">コードトラックに入れる</button></div>';
     html += "</div>";
   });
   return html;
@@ -220,7 +220,7 @@ const chordPadTrack = () => {
 function renderChordPads() {
   const track = chordPadTrack();
   const box = $("chordpads");
-  box.hidden = !track;
+  box.hidden = !track || !unlocked("assist");   // コードパッド・ベースを作るはサポート機能（最後のステップから）
   if (!track) return;
   let html = '<p class="pads-title">コードパッド<span>押すと鳴って、下に並ぶ</span></p><div class="pad-grid">';
   for (let d = 0; d < 7; d++) {
@@ -277,11 +277,12 @@ const UNLOCKS = {
   drum: "ドラムを打ち込んでみる",       // ＋ ドラム・キット・パッドを編集
   inst: "コードを打つ",       // ＋ 楽器
   synth: "ベースを置く",      // ＋ シンセ・シンセを開く・シンセの音色
-  stack: "オク下を置く",      // 重ねる（3度上・オク下・オク上）
   fx: "FXとキメを置く",       // ＋ FX
   effects: "曲を豪華にする",  // エフェクト・BTP
   mix: "ミックス",            // パン・響き・キックで下げる
-  export: "書き出す"          // WAV で書き出す
+  export: "書き出す",         // WAV で書き出す
+  // サポート機能（自動で打ち込むもの）は、最後まで自分の手で置いてから
+  assist: "おしまい"          // ドラムのリズムの型・コードパッド・ベースを作る・重ねる・早見表から入れる
 };
 const UNLOCK_KEY = "zero8-dtm-reached";
 let reachedStep = 0;   // 今までに行ったいちばん先のステップ（表示の順番で何番目か）
