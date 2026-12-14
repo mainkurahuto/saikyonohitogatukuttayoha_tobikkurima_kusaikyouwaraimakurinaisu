@@ -65,6 +65,23 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
   await p.context().close();
 
   // ---------- 道具が全部出たあと（a-） ----------
+  // ---------- ドラム：ここが1小節 ----------
+  p = await page('compose', 900);
+  await p.evaluate(() => {
+    state.tracks.length = 0; state.current = 0;
+    addTrack("drum");
+    state.tracks[0].notes = [0, 12, 24, 36].map((t) => ({ pitch: 0, start: t, length: 3, velocity: 110 }));
+    state.grid = 3; view.unitW = 9; render();
+  });
+  const r3 = await box(p, '#roll');
+  const bar = await p.evaluate(() => ({ x: timeToX(0), w: 48 * view.unitW, beat: 12 * view.unitW, y0: pitchToY(0), rowH: pitchToY(1) - pitchToY(0) }));
+  const rowH = Math.abs(bar.rowH) || 20;
+  await shot(p, 'd-bar.png', [
+    [{ x: r3.x + bar.x + 2, y: r3.y + 30, width: bar.w - 4, height: rowH * 5 }, 'ここが1小節（16マス）', 'r'],
+    [{ x: r3.x + bar.x + 2, y: r3.y + 40 + rowH * 6, width: bar.beat - 4, height: rowH * 2 }, '1拍（4マス）', 'r']
+  ], { x: r3.x, y: r3.y, width: Math.min(r3.width, bar.x + bar.w * 1.75), height: rowH * 9 + 40 }, 12);
+  await p.context().close();
+
   p = await page('arrange', 1500);
   await shot(p, 'a-add.png', [['.add-track', '1'], ['.track:nth-child(1) .name', '2回クリックで名前']], union(await box(p, '#tracks'), await box(p, '.add-track')));
   await p.click('#add-drum'); await p.waitForTimeout(100);
