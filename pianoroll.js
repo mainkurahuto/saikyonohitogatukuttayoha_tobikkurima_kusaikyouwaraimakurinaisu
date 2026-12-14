@@ -144,7 +144,7 @@ function drawRoll() {
   } else {   // トラックがまだ1つもない（DTM編の最初）
     ctx.fillStyle = "rgba(255,255,255,0.55)";
     ctx.font = "bold 15px sans-serif";
-    ctx.fillText("トラックがまだありません。説明を読んで、左下のボタンでトラックを足そう", KEY_W + 24, RULER_H + 40);
+    ctx.fillText("トラックがまだありません。説明を読んで、ピアノロールの左のボタンでトラックを足そう", KEY_W + 24, RULER_H + 40);
     ctx.font = "11px sans-serif";
   }
 
