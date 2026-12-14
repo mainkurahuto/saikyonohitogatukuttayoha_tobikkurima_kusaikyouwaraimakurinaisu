@@ -303,14 +303,16 @@ function parseBlocks(lines, step, stepIndex, only) {
       }
     } else if (t === "") {
       flush();
-    } else if ((m = t.match(/^(#{2,3}) (.+)$/))) {
+    } else if ((m = t.match(/^(#{2,4}) (.+)$/))) {
       flush();
       if (m[1].length === 2) {
         const id = "s" + stepIndex + "-" + step.headings.length;   // 目次から飛ぶための目印
         step.headings.push({ id: id, text: m[2], only: only });
         html += '<h3 id="' + id + '">' + inline(m[2]) + "</h3>";
-      } else {
+      } else if (m[1].length === 3) {
         html += "<h4>" + inline(m[2]) + "</h4>";
+      } else {   // #### 小見出し（折りたたみの中で、さらに分けたいとき）
+        html += "<h5>" + inline(m[2]) + "</h5>";
       }
     } else if ((m = t.match(/^[-*] (.+)$/))) {
       if (!list || list.tag !== "ul") { flush(); list = { tag: "ul", items: [] }; }
