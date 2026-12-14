@@ -87,7 +87,9 @@ async function openProject(d) {
 
 // ---------- 自動保存 ----------
 let lastSaved = "", lastSavedSamples = "";
+let resetting = false;   // 「はじめからやり直す」で消している最中は、もう保存しない
 function autosave() {
+  if (resetting) return;
   if (!dirty && lastSaved) return;
   dirty = false;
   try {
@@ -276,7 +278,7 @@ function exportMidi() {
 }
 
 // ---------- ファイルのメニュー ----------
-let newConfirm = null;
+let newConfirm = null, resetConfirm = null;
 $("filemenu").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-file]");
   if (!b) return;
@@ -298,6 +300,23 @@ $("filemenu").addEventListener("click", (e) => {
     b.textContent = "新しく作る";
     b.classList.remove("sure");
     newProject();
+  }
+  if (act === "reset") {
+    // 曲も、説明の進み具合（やってみよう・クイズ・出てきた道具）も全部消して、説明の最初から
+    // 1回目は「本当に？」に変わるだけ。2回目で消す（これは Ctrl＋Z では戻せない）
+    if (!resetConfirm) {
+      b.textContent = "本当に全部消す？（もう一度押す）";
+      b.classList.add("sure");
+      resetConfirm = setTimeout(() => { resetConfirm = null; b.textContent = "はじめからやり直す"; b.classList.remove("sure"); }, 3000);
+      return;
+    }
+    clearTimeout(resetConfirm);
+    resetting = true;
+    try {
+      Object.keys(localStorage).filter((k) => k.startsWith("zero8-") && k !== "zero8-daw-hints").forEach((k) => localStorage.removeItem(k));
+    } catch (err) { /* 保存できないブラウザでは、読み込み直すだけ */ }
+    location.reload();
+    return;
   }
   $("filemenu").open = false;
 });
