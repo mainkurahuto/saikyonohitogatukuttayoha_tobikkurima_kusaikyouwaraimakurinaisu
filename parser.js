@@ -292,12 +292,15 @@ function parseBlocks(lines, step, stepIndex, only) {
       } else {
         let body = sameLine ? [sameLine, ...inner] : inner;
         // 「:::try 確認=コード:4」：DAW の中身を見て、できたら ✓ を出す
-        let check = "";
-        if (boxName === "try" && /^確認\s*[=＝]/.test(sameLine)) {
-          check = sameLine.replace(/^確認\s*[=＝]\s*/, "").replace(/"/g, "");
+        // 「:::try 制限=1小節」：この箱が終わるまで、ピアノロールの最初の1小節にしか音を置けない（初心者がはみ出さないように）
+        let check = "", limit = 0;
+        if (boxName === "try" && /^(確認|制限)\s*[=＝]/.test(sameLine)) {
+          const c = sameLine.match(/確認\s*[=＝]\s*(\S+)/), l = sameLine.match(/制限\s*[=＝]\s*(\d+)/);
+          check = c ? c[1].replace(/"/g, "") : "";
+          limit = l ? Number(l[1]) : 0;
           body = inner;
         }
-        html += '<div class="box box-' + boxName + '"><p class="box-label">' + (BOX_LABELS[boxName] || boxName) + "</p>" +
+        html += '<div class="box box-' + boxName + '"' + (limit ? ' data-limit="' + limit + '"' : "") + '><p class="box-label">' + (BOX_LABELS[boxName] || boxName) + "</p>" +
                 parseBlocks(body, step, stepIndex, only) +
                 (check ? '<p class="try-check" data-check="' + check + '"></p>' : "") + "</div>";
       }
@@ -349,8 +352,19 @@ function trackMatches(t, key) {
   return t.name.includes(key) || (key === "ドラム" && isDrum(t)) || (key === "FX" && isFx(t)) ||
          (key === "シンセ" && t.instrument === "synth" && !isPadTrack(t)) || (key === "コード" && t.role === "chord") || (key === "メロディ" && t.role === "melody");
 }
+// 数のかわりに書ける形（「確認=ドラム:四つ打ち」）：そのトラックの音がこの形になっていたら OK
+const CHECK_SHAPES = {
+  // キック（パッド1番）が1小節目の1・5・9・13マス目にある
+  "四つ打ち": { label: "キックを1・5・9・13マス目に", ok: (t) => [0, 12, 24, 36].every((s) => t.notes.some((n) => n.pitch === 0 && n.start === s)) }
+};
 function evalCheck(text) {
   const parts = text.split(/[,、，]/).map((x) => x.trim()).filter(Boolean).map((x) => {
+    const sh = x.match(/^(.+?)\s*[:：]\s*(\D+)$/);
+    if (sh && CHECK_SHAPES[sh[2].trim()]) {
+      const shape = CHECK_SHAPES[sh[2].trim()];
+      const ok = state.tracks.some((t) => trackMatches(t, sh[1].trim()) && shape.ok(t));
+      return { label: shape.label, have: ok ? 1 : 0, need: 1, unit: "", shape: true };
+    }
     const m = x.match(/^(.+?)\s*[:：]\s*(\d+)$/);
     if (!m) return null;
     const key = m[1].trim(), need = Number(m[2]);
@@ -364,7 +378,7 @@ function updateTryChecks() {
   document.querySelectorAll("#lesson .try-check").forEach((el) => {
     const r = evalCheck(el.dataset.check);
     el.classList.toggle("done", r.ok);
-    el.textContent = r.ok ? "✓ できた！" : "まだ：" + r.parts.filter((p) => p.have < p.need).map((p) => p.label + " " + Math.min(p.have, p.need) + "／" + p.need + p.unit).join("　");
+    el.textContent = r.ok ? "✓ できた！" : "まだ：" + r.parts.filter((p) => p.have < p.need).map((p) => p.shape ? p.label : p.label + " " + Math.min(p.have, p.need) + "／" + p.need + p.unit).join("　");
     // 確認が通ったら、「やった！」も自動で付ける
     const box = el.closest(".box-try");
     if (r.ok && box && box.dataset.tryKey && !TRY_DONE.has(box.dataset.tryKey)) { TRY_DONE.add(box.dataset.tryKey); saveTryDone(); markTryBoxes(); }
@@ -424,6 +438,35 @@ function tryProgress() {
   const list = requiredTries();
   return { done: list.filter((b) => TRY_DONE.has(b.dataset.tryKey)).length, total: list.length, first: list.find((b) => !TRY_DONE.has(b.dataset.tryKey)) };
 }
+// 「:::try 制限=1小節」の箱がまだ終わっていなければ、音を置ける小節の数を返す（なければ 0 ＝制限なし）
+function placeLimit() {
+  const bars = [...document.querySelectorAll("#lesson .box-try[data-limit]")]
+    .filter((b) => b.dataset.tryKey && !TRY_DONE.has(b.dataset.tryKey))
+    .map((b) => Number(b.dataset.limit));
+  return bars.length ? Math.min(...bars) : 0;
+}
+// 制限の外にはみ出した音を消す（貼り付け・ドラッグ・キーボード入力のぶんも、ここでまとめて）
+function enforceLimit() {
+  const bars = placeLimit();
+  if (!bars) return;
+  const end = bars * 48;
+  let cut = false;
+  for (const t of state.tracks) {
+    const keep = t.notes.filter((n) => n.start < end);
+    if (keep.length !== t.notes.length) { t.notes = keep; cut = true; }
+    for (const n of keep) if (n.start + n.length > end) n.length = end - n.start;
+  }
+  if (cut) { state.selected.clear(); showLimitMsg(); drawRoll(); }
+}
+let limitMsgTimer = null;
+function showLimitMsg() {
+  const el = $("limit-msg");
+  el.textContent = "今は " + placeLimit() + " 小節目までしか置けません（説明のやってみようが終わると、全部使えるようになります）";
+  el.hidden = false;
+  clearTimeout(limitMsgTimer);
+  limitMsgTimer = setTimeout(() => { el.hidden = true; }, 2500);
+}
+
 // 箱に「やった！」ボタンを付けて、印を付け直す
 function markTryBoxes() {
   document.querySelectorAll("#lesson .box-try").forEach((box, k) => {
@@ -438,6 +481,7 @@ function markTryBoxes() {
     const b = box.querySelector(".try-done");
     b.textContent = done ? "✓ やった！（押すと取り消し）" : "やったら押す → やった！";
   });
+  if (typeof drawRoll === "function") drawRoll();   // 「制限」が変わったかもしれないので描き直す
   const p = tryProgress();
   const label = p.total ? "やってみよう " + p.done + "／" + p.total + (p.done === p.total ? " ✓" : "") : "";
   $("try-progress").textContent = label;

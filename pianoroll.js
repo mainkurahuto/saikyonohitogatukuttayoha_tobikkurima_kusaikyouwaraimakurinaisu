@@ -137,6 +137,19 @@ function drawRoll() {
 
   // 音：ほかのトラックは薄く、編集中のトラックははっきり（楽器とドラムは行の並びが違うので、同じ種類だけ重ねる）
   ctx.font = "11px sans-serif";
+  // 説明の「制限=1小節」の間は、置けない所を暗くする
+  const lim = placeLimit();
+  if (lim) {
+    const lx = Math.max(KEY_W, timeToX(lim * 48));
+    if (lx < W) {
+      ctx.fillStyle = "rgba(0,0,0,0.55)";
+      ctx.fillRect(lx, RULER_H, W - lx, H - RULER_H - LANE_H);
+      ctx.fillStyle = "rgba(255,255,255,0.75)";
+      ctx.font = "bold 13px sans-serif";
+      ctx.fillText("ここはまだ置けません（" + lim + "小節目だけ）", lx + 12, RULER_H + 22);
+      ctx.font = "11px sans-serif";
+    }
+  }
   const cur = state.tracks[state.current];
   if (cur) {
     state.tracks.forEach((t, i) => { if (i !== state.current && t.type === cur.type) drawNotes(t, 0.3, false); });
@@ -401,6 +414,8 @@ canvas.addEventListener("pointerdown", (e) => {
     const [lo, hi] = pitchRange();
     if (p < lo || p > hi || u >= TOTAL) return;
     const start = snapFloor(u);
+    const lim = placeLimit();
+    if (lim && start >= lim * 48) { showLimitMsg(); return; }   // 説明の「制限=1小節」の間は、そこから先に置けない
     const note = { pitch: p, start: start, length: Math.min(state.noteLength, TOTAL - start), velocity: 100 };
     currentNotes().push(note);
     state.selected.clear();

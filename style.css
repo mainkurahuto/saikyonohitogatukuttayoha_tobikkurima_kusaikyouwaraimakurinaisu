@@ -584,3 +584,6 @@ details.read-fold[open] > summary { color: #4a4438; }
 /* 説明の中の「コードを入れる」ボタン */
 .lesson .prog-btn { display: inline-block; margin: 2px 0; padding: 4px 14px; border: none; border-radius: 999px; background: #7aa7e8; color: #10223d; font-weight: bold; font-size: 14px; cursor: pointer; }
 .lesson .prog-btn:hover { background: #a9c6f0; }
+
+/* 説明の「制限=1小節」で置けなかったときのお知らせ */
+#limit-msg { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; padding: 10px 16px; border-radius: 10px; background: #2a1d08; color: #ffd9a0; border: 2px solid #f2a541; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.4); }

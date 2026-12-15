@@ -39,6 +39,7 @@ function commitSoon(delay) {
   clearTimeout(commitTimer);
   commitTimer = setTimeout(() => {
     if (drag || envDrag || eqDrag) return;   // ドラッグの途中なら、離したときに記録する
+    enforceLimit();   // 説明の「制限=1小節」の間は、はみ出した音を消す
     commitHistory();
     updateTryChecks();
   }, delay || 0);
