@@ -118,6 +118,12 @@
           <button data-interval="octup">オク上</button>
           <label class="sel-new" title="ON にすると、同じ音色の新しいトラックを作って、そこに入れる（音量・音色を別々に変えられる）"><input type="checkbox" id="interval-new">別トラックに</label>
         </span>
+        <span class="roll-zoom" title="ピアノロールを横に大きく・小さくする（Ctrl＋ホイールでも）">
+          <span class="label">拡大</span>
+          <button id="roll-zoom-out" aria-label="小さくする">－</button>
+          <button id="roll-zoom-in" aria-label="大きくする">＋</button>
+          <button id="roll-zoom-fit" title="8小節全体が入る大きさに戻す">全体</button>
+        </span>
         <label>ループ
           <select id="loop-from" aria-label="ループの始まりの小節"></select>〜<select id="loop-to" aria-label="ループの終わりの小節"></select>小節
         </label>

@@ -572,6 +572,24 @@ canvas.addEventListener("wheel", (e) => {
   drawRoll();
 }, { passive: false });
 
+// ---------- 拡大・縮小のボタン ----------
+// 見えている所の左端を基準にして、横の大きさを変える
+function zoomRoll(factor) {
+  view.unitW = Math.min(MAX_UNIT_W, Math.max(minUnitW(), view.unitW * factor));
+  clampView();
+  drawRoll();
+}
+// 最初の n 小節がちょうど入る大きさにする（説明の「制限=1小節」のとき、マスを大きくして置きやすく）
+function zoomToBars(n) {
+  view.unitW = Math.min(MAX_UNIT_W, Math.max(minUnitW(), (W - KEY_W) / (n * 48)));
+  view.x = 0;
+  clampView();
+  drawRoll();
+}
+$("roll-zoom-in").addEventListener("click", () => zoomRoll(1.5));
+$("roll-zoom-out").addEventListener("click", () => zoomRoll(1 / 1.5));
+$("roll-zoom-fit").addEventListener("click", () => { view.unitW = minUnitW(); view.x = 0; clampView(); drawRoll(); });
+
 // 画面の大きさが変わったら描き直す（タブ切り替え・ウィンドウの大きさ・ブラウザの拡大率）
 new ResizeObserver(() => drawRoll()).observe(canvas);
 window.addEventListener("resize", () => drawRoll());

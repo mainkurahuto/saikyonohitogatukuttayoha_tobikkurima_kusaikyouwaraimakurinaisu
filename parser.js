@@ -439,6 +439,7 @@ function tryProgress() {
   return { done: list.filter((b) => TRY_DONE.has(b.dataset.tryKey)).length, total: list.length, first: list.find((b) => !TRY_DONE.has(b.dataset.tryKey)) };
 }
 // 「:::try 制限=1小節」の箱がまだ終わっていなければ、音を置ける小節の数を返す（なければ 0 ＝制限なし）
+let lastLimit = 0;
 function placeLimit() {
   const bars = [...document.querySelectorAll("#lesson .box-try[data-limit]")]
     .filter((b) => b.dataset.tryKey && !TRY_DONE.has(b.dataset.tryKey))
@@ -481,7 +482,11 @@ function markTryBoxes() {
     const b = box.querySelector(".try-done");
     b.textContent = done ? "✓ やった！（押すと取り消し）" : "やったら押す → やった！";
   });
-  if (typeof drawRoll === "function") drawRoll();   // 「制限」が変わったかもしれないので描き直す
+  // 「制限」が変わったかもしれないので描き直す。制限が新しく始まったら、その小節を画面いっぱいに（マスを大きく）
+  const lim = placeLimit();
+  if (lim && lim !== lastLimit && typeof zoomToBars === "function" && W) zoomToBars(lim);
+  else if (typeof drawRoll === "function") drawRoll();
+  lastLimit = lim;
   const p = tryProgress();
   const label = p.total ? "やってみよう " + p.done + "／" + p.total + (p.done === p.total ? " ✓" : "") : "";
   $("try-progress").textContent = label;
