@@ -14,6 +14,7 @@ function resizeCanvas() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);   // 以降は見た目のpxで描ける
   W = r.width;
   H = r.height;
+  LANE_H = unlocked("expert") ? 70 : 0;   // 強さ（ベロシティ）の欄は最後のステップから
 
   if (view.unitW === 0) {                    // 最初の1回：8小節全体が入る大きさ、C4あたりを真ん中に
     view.unitW = minUnitW();
@@ -261,6 +262,7 @@ function drawRoll() {
 
 // ---- 下の「強さ」の欄：編集中のトラックの音を、棒の高さで見せる ----
 function drawVelocityLane() {
+  if (!LANE_H) return;
   const top = H - LANE_H;
   const base = H - 6, span = LANE_H - 14;   // 棒の根元と、最大の長さ
   ctx.fillStyle = "#17181b";

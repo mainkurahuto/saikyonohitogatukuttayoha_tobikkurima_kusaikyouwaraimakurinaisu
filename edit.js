@@ -30,24 +30,31 @@ function commitHistory() {
   }
   committed = now;
 }
-// 同じトラックの、同じ高さ・同じ場所にぴったり重なった音を1つにする（貼り付けを重ねたとき・同じ所に2回置いたとき）
-// 重なった音は見た目では1つなのに、音量が倍になったり、やってみようの数に入ったりしてしまうので
+// 同じトラックで、同じ高さの音が重なっていたら直す（最後のステップまで。それより後は重ねてもいい）
+// ・ぴったり同じ場所：1つにまとめる（見た目は1つなのに音が倍の大きさになる・やってみようの数に入るので）
+// ・少しずれて重なる：前の音を、後ろの音の始まりで切る
+// 違う高さの音（和音）はそのまま
 function mergeOverlaps() {
-  let merged = 0;
+  if (unlocked("expert")) return 0;
+  let merged = 0, cut = 0;
   for (const t of state.tracks) {
-    const seen = new Map();
+    const sorted = [...t.notes].sort((a, b) => a.pitch - b.pitch || a.start - b.start);
     const keep = [];
-    for (const n of t.notes) {
-      const k = n.pitch + ":" + n.start;
-      const old = seen.get(k);
-      if (old) { old.length = Math.max(old.length, n.length); if (state.selected.delete(n)) state.selected.add(old); merged++; continue; }
-      seen.set(k, n);
+    for (const n of sorted) {
+      const prev = keep[keep.length - 1];
+      if (prev && prev.pitch === n.pitch && prev.start === n.start) {
+        prev.length = Math.max(prev.length, n.length);
+        if (state.selected.delete(n)) state.selected.add(prev);
+        merged++;
+        continue;
+      }
+      if (prev && prev.pitch === n.pitch && prev.start + prev.length > n.start) { prev.length = n.start - prev.start; cut++; }
       keep.push(n);
     }
-    if (keep.length !== t.notes.length) t.notes = keep;
+    if (keep.length !== t.notes.length) t.notes = t.notes.filter((n) => keep.includes(n));
   }
-  if (merged) showNoteMsg("同じ所に重なっていた音を1つにしました（" + merged + "個）");
-  return merged;
+  if (merged || cut) showNoteMsg(merged ? "同じ所に重なっていた音を1つにしました（" + merged + "個）" : "重なっていた音を短くしました（同じ高さの音は、最後のステップまで重ねられません）");
+  return merged + cut;
 }
 let noteMsgTimer = null;
 function showNoteMsg(text) {

@@ -117,7 +117,7 @@ const TOP = 96, BOTTOM = 36;   // 音域（MIDI番号）：C7 〜 C2
 const ROW_H = 20;              // 1行の高さ(px)
 const KEY_W = 80;              // 左の鍵盤の幅(px)。ドラムのときはパッドの名前が入る
 const RULER_H = 24;            // 上の小節番号の高さ(px)
-const LANE_H = 70;             // 下の「音の強さ（ベロシティ）」の欄の高さ(px)
+let LANE_H = 70;               // 下の「音の強さ（ベロシティ）」の欄の高さ(px)。最後のステップまでは 0（欄を出さない）
 const BAR = 48;                // 1小節 = 48
 const TOTAL = BAR * 8;         // 8小節 = 384
 const MAX_UNIT_W = 16;         // 一番アップしたときの幅
