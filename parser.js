@@ -379,7 +379,7 @@ function updateTryChecks() {
     const r = evalCheck(el.dataset.check);
     el.classList.toggle("done", r.ok);
     el.textContent = r.ok ? "✓ できた！" : "まだ：" + r.parts.filter((p) => p.have < p.need).map((p) => p.shape ? p.label : p.label + " " + Math.min(p.have, p.need) + "／" + p.need + p.unit).join("　");
-    // 確認が通ったら、「やった！」も自動で付ける
+    // 確認が通ったら、できたことを覚えておく
     const box = el.closest(".box-try");
     if (r.ok && box && box.dataset.tryKey && !TRY_DONE.has(box.dataset.tryKey)) { TRY_DONE.add(box.dataset.tryKey); saveTryDone(); markTryBoxes(); }
   });
@@ -426,14 +426,15 @@ $("read-quick").addEventListener("click", (e) => { setReadMode(true); e.target.b
 renderReadMode();
 
 // ---------- 「やってみよう」を読み飛ばさないように ----------
-// やってみようの箱ごとに「やった！」ボタンを付けて、押したか覚えておく（ブラウザに保存）
+// 確認（確認=）が付いたやってみようは、できたら自動で印が付く。できたかはブラウザに覚えておく
 // 「次へ」を押したとき、まだのものがあれば、そこまでスクロールして知らせる（もう一度押せば進める）
 // 「もっと知りたい人へ」の中のやってみようは、やらなくてもいい
 const TRY_DONE = new Set();
 try { JSON.parse(localStorage.getItem("zero8-try") || "[]").forEach((k) => TRY_DONE.add(k)); } catch (err) { /* 保存できなくても動く */ }
 function saveTryDone() { try { localStorage.setItem("zero8-try", JSON.stringify([...TRY_DONE])); } catch (err) { /* 保存できなくても動く */ } }
 // 今のステップの、やらないといけないやってみようの箱
-const requiredTries = () => [...document.querySelectorAll("#lesson .box-try")].filter((b) => !b.closest("details.more"));
+// （「やった！」ボタンはなくしたので、確認が付いていて自動でできたか分かる箱だけ数える）
+const requiredTries = () => [...document.querySelectorAll("#lesson .box-try")].filter((b) => !b.closest("details.more") && b.querySelector(".try-check"));
 function tryProgress() {
   const list = requiredTries();
   return { done: list.filter((b) => TRY_DONE.has(b.dataset.tryKey)).length, total: list.length, first: list.find((b) => !TRY_DONE.has(b.dataset.tryKey)) };
@@ -468,19 +469,11 @@ function showLimitMsg() {
   limitMsgTimer = setTimeout(() => { el.hidden = true; }, 2500);
 }
 
-// 箱に「やった！」ボタンを付けて、印を付け直す
+// やってみようの箱に印を付け直す（確認が通った箱は「できた」の色に）
 function markTryBoxes() {
   document.querySelectorAll("#lesson .box-try").forEach((box, k) => {
-    if (!box.dataset.tryKey) {
-      box.dataset.tryKey = state.book + ":" + order[state.step] + ":" + k;
-      const b = document.createElement("button");
-      b.className = "try-done";
-      box.append(b);
-    }
-    const done = TRY_DONE.has(box.dataset.tryKey);
-    box.classList.toggle("done", done);
-    const b = box.querySelector(".try-done");
-    b.textContent = done ? "✓ やった！（押すと取り消し）" : "やったら押す → やった！";
+    if (!box.dataset.tryKey) box.dataset.tryKey = state.book + ":" + order[state.step] + ":" + k;
+    box.classList.toggle("done", TRY_DONE.has(box.dataset.tryKey));
   });
   // 「制限」が変わったかもしれないので描き直す。制限が新しく始まったら、その小節を画面いっぱいに（マスを大きく）
   const lim = placeLimit();
@@ -493,16 +486,6 @@ function markTryBoxes() {
   $("try-progress").classList.toggle("done", p.total > 0 && p.done === p.total);
   renderDawGuide();
 }
-document.addEventListener("click", (e) => {
-  const b = e.target.closest(".try-done");
-  if (!b) return;
-  const key = b.closest(".box-try").dataset.tryKey;
-  TRY_DONE.has(key) ? TRY_DONE.delete(key) : TRY_DONE.add(key);
-  saveTryDone();
-  nextWarned = false;
-  markTryBoxes();
-  if (!tryProgress().first) $("nav-msg").hidden = true;   // 全部できたら「まだ残ってます」を消す
-});
 // まだのやってみようまでスクロールして、ピカッと光らせる
 function showPendingTry() {
   const p = tryProgress();
@@ -520,7 +503,7 @@ function tryNext() {
   if (state.panel === "lesson" && !nextWarned && tryProgress().first) {
     nextWarned = true;
     showPendingTry();
-    $("nav-msg").textContent = "まだ「やってみよう」が残ってます！やってから「やった！」を押してね（もう一度「次へ」を押すと、そのまま進めます）";
+    $("nav-msg").textContent = "まだ「やってみよう」が残ってます！「✓ できた！」になるまでやってみてね（もう一度「次へ」を押すと、そのまま進めます）";
     $("nav-msg").hidden = false;
     return;
   }
@@ -734,7 +717,7 @@ function renderExplain() {
     img.complete && img.naturalWidth ? fit() : img.addEventListener("load", fit, { once: true });
     img.title = "クリックで大きく見る";
   });
-  markTryBoxes();       // やってみように「やった！」ボタンを付ける
+  markTryBoxes();       // やってみようの箱に、できたかの印を付ける
   updateTryChecks();
   markDirty();          // 開いているステップも自動保存する
 
