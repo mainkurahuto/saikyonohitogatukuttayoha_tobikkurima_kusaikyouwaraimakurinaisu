@@ -30,6 +30,34 @@ function commitHistory() {
   }
   committed = now;
 }
+// 同じトラックの、同じ高さ・同じ場所にぴったり重なった音を1つにする（貼り付けを重ねたとき・同じ所に2回置いたとき）
+// 重なった音は見た目では1つなのに、音量が倍になったり、やってみようの数に入ったりしてしまうので
+function mergeOverlaps() {
+  let merged = 0;
+  for (const t of state.tracks) {
+    const seen = new Map();
+    const keep = [];
+    for (const n of t.notes) {
+      const k = n.pitch + ":" + n.start;
+      const old = seen.get(k);
+      if (old) { old.length = Math.max(old.length, n.length); if (state.selected.delete(n)) state.selected.add(old); merged++; continue; }
+      seen.set(k, n);
+      keep.push(n);
+    }
+    if (keep.length !== t.notes.length) t.notes = keep;
+  }
+  if (merged) showNoteMsg("同じ所に重なっていた音を1つにしました（" + merged + "個）");
+  return merged;
+}
+let noteMsgTimer = null;
+function showNoteMsg(text) {
+  const el = $("limit-msg");
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(noteMsgTimer);
+  noteMsgTimer = setTimeout(() => { el.hidden = true; }, 2500);
+}
+
 // 何かを変える前に呼ぶ：それまでの変更を、1つの区切りとして記録しておく
 const pushHistory = commitHistory;
 
@@ -40,6 +68,7 @@ function commitSoon(delay) {
   commitTimer = setTimeout(() => {
     if (drag || envDrag || eqDrag) return;   // ドラッグの途中なら、離したときに記録する
     enforceLimit();   // 説明の「制限=1小節」の間は、はみ出した音を消す
+    if (mergeOverlaps()) drawRoll();   // ぴったり重なった音は1つに
     commitHistory();
     updateTryChecks();
   }, delay || 0);
@@ -195,7 +224,9 @@ function copySelected() {
   clipboard = {
     notes: sel.map((n) => ({ pitch: n.pitch, start: n.start - first, length: n.length, velocity: n.velocity })),
     from: first,
-    length: last - first
+    // 続けて貼るときの間隔：1拍ぶんまでなら1拍、それより長ければ小節の区切りまで切り上げる
+    // （キック4つ＝39 のままだと、2回目から小節とずれてしまうので 48 にする）
+    length: last - first <= 12 ? 12 : Math.ceil((last - first) / 48) * 48
   };
 }
 
@@ -267,11 +298,17 @@ function deleteSelected() {
 function paste() {
   if (clipboard.notes.length === 0) return;
   let at;
-  if (mouse && mouse.x >= KEY_W && mouse.y >= RULER_H) {
-    at = snapFloor(unitAt(mouse.x));
+  // マウスがピアノロールの上にあって、前に貼ったときから動いていれば、マウスの所に貼る
+  // 動いていなければ（Ctrl＋V を続けて押したとき）、前に貼ったものの後ろに続ける（同じ所に重ならないように）
+  let here = mouse && mouse.x >= KEY_W && mouse.y >= RULER_H ? snapFloor(unitAt(mouse.x)) : null;
+  // 小節ぶんをコピーしたときは、マウスの小節の頭に貼る（小節の途中にマウスがあっても、ずれないように）
+  if (here !== null && clipboard.length % 48 === 0) here = Math.floor(here / 48) * 48;
+  if (here !== null && !(clipboard.lastMouse && clipboard.lastMouse.x === mouse.x && clipboard.lastMouse.y === mouse.y)) {
+    at = here;
   } else {
     at = clipboard.from + clipboard.length;
   }
+  clipboard.lastMouse = mouse ? { x: mouse.x, y: mouse.y } : null;
   if (at >= TOTAL) return;
   pushHistory();
   state.selected.clear();
