@@ -453,7 +453,8 @@ function enforceLimit() {
   if (!bars) return;
   const end = bars * 48;
   let cut = false;
-  for (const t of state.tracks) {
+  // 今さわっているトラックだけ（ほかのトラックに前のステップで置いた音は消さない）
+  for (const t of [state.tracks[state.current]].filter(Boolean)) {
     const keep = t.notes.filter((n) => n.start < end);
     if (keep.length !== t.notes.length) { t.notes = keep; cut = true; }
     for (const n of keep) if (n.start + n.length > end) n.length = end - n.start;
