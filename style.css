@@ -587,3 +587,7 @@ details.read-fold[open] > summary { color: #4a4438; }
 .roll-zoom { display: inline-flex; align-items: center; gap: 4px; }
 .roll-zoom button { min-width: 34px; }
 #limit-msg { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; padding: 10px 16px; border-radius: 10px; background: #2a1d08; color: #ffd9a0; border: 2px solid #f2a541; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
+
+/* ボタンは角を丸くしない（四角）。選択欄（select）もボタンと並ぶので合わせる */
+button, summary, select, .hl-btn, .prog-btn, .goto-btn, .lesson .goto-btn, .lesson .prog-btn, .read-mode button, .zoom-close,
+input[type="file"]::file-selector-button { border-radius: 0 !important; }
