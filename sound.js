@@ -548,6 +548,7 @@ function playTrackNote(track, pitch, lengthUnits, velocity, time, durSec) {
     const dt = state.tracks.find((t) => t.id === track.instrument.slice(5) && isDrum(t));
     if (dt) { samplerNote(dt, pitch, velocity, time, durSec !== undefined ? durSec : lengthUnits * unitSec()); return; }
   }
+  if (isGm(track.instrument)) { playGm(track, pitch, lengthUnits, velocity, time, durSec, busFor(track)); return; }   // 本物の楽器（gm.js）
   playNote(pitch, lengthUnits, velocity, time, durSec, track.instrument, busFor(track));
 }
 

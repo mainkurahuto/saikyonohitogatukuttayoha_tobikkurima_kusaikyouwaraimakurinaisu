@@ -230,7 +230,13 @@ $("tracks").addEventListener("change", (e) => {
   audio.resume();
   const now = audio.currentTime + 0.02;
   const pitches = t.role === "melody" ? [72] : [60, 64, 67];
-  for (const p of pitches) playTrackNote(t, p, 0, 100, now, 0.6);
+  const preview = () => { const at = audio.currentTime + 0.02; for (const p of pitches) playTrackNote(t, p, 0, 100, at, 0.6); };
+  if (isGm(t.instrument) && !(GM[gmKey(t.instrument)] && GM[gmKey(t.instrument)].state === "ready")) {
+    // 本物の楽器：読み込んでから鳴らす（読み込み中はピアノで鳴らさない）
+    loadGm(gmKey(t.instrument)).then((en) => { if (en && en.state === "ready" && t.instrument === "gm:" + gmKey(t.instrument)) preview(); });
+  } else {
+    for (const p of pitches) playTrackNote(t, p, 0, 100, now, 0.6);
+  }
   e.target.blur();   // スペースキーで再生できるように、選択欄から外す
   render();
 });

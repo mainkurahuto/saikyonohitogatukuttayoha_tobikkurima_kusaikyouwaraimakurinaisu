@@ -591,3 +591,7 @@ details.read-fold[open] > summary { color: #4a4438; }
 /* ボタンは角を丸くしない（四角）。選択欄（select）もボタンと並ぶので合わせる */
 button, summary, select, .hl-btn, .prog-btn, .goto-btn, .lesson .goto-btn, .lesson .prog-btn, .read-mode button, .zoom-close,
 input[type="file"]::file-selector-button { border-radius: 0 !important; }
+
+/* 本物の楽器（FluidR3 GM）の読み込みの様子 */
+.gm-status { margin: 4px 0 0; font-size: 11px; color: #f2a541; }
+.gm-status.error { color: #ff8a80; }

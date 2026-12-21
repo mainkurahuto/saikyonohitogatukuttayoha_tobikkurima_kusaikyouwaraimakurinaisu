@@ -7,6 +7,7 @@ initPadEdit();
 initFxEdit();
 renderLoopSelects();
 loadAutosave();      // 前に作っていたものがあれば戻す
+loadUsedGm();        // 本物の楽器を使っていたら、その音を読み込んでおく（gm.js）
 commitHistory();     // 今の中身を「元に戻す」の出発点にする
 applyBookDaw();      // 今までに行ったステップの道具だけ出してから、最初の1回を描く
 renderExplain();

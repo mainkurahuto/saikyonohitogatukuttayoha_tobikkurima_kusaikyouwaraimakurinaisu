@@ -169,6 +169,7 @@ function saveProjectFile() {
 async function exportWav(btn) {
   initAudio();
   if (state.playing) stopPlay();
+  await loadUsedGm();   // 本物の楽器の音を、書き出す前に全部読み込んでおく（読み込み中のピアノで書き出さないように）
   const lead = 0.05, tail = 3;
   const length = lead + TOTAL * unitSec() + tail;
   const sr = 44100;
@@ -234,6 +235,7 @@ function encodeWav(buf) {
 // FX トラックは MIDI にできないので入れない
 const GM_PROGRAMS = { piano: 0, organ: 16, strings: 48, lead: 81, pluck: 45, bell: 14, chip: 80 };
 function gmProgram(t) {
+  if (isGm(t.instrument)) return Math.max(0, GM_LIST.findIndex(([k]) => k === gmKey(t.instrument)));   // 本物の楽器は、並び順がそのまま番号
   if (t.instrument !== "synth" || !t.synth) return GM_PROGRAMS[t.instrument] || 0;
   return { bass: 38, subbass: 38, wobble: 38, pad: 89, pluck: 45, supersaw: 81, lead: 81 }[t.synth.preset] || 81;
 }

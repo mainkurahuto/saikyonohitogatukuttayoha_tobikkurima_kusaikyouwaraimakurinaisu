@@ -41,10 +41,12 @@ function renderTracks() {
     } else if (isFx(t)) {
       kind = '<p class="kind">FX（効果音8個）</p>';
     } else {
-      let options = "";
+      let options = '<optgroup label="かんたん音色（アプリの中で作った音）">';
       for (const key in INSTRUMENTS) {
         options += '<option value="' + key + '"' + (key === t.instrument ? " selected" : "") + ">" + INSTRUMENTS[key].name + "</option>";
       }
+      options += "</optgroup>";
+      options += gmOptions(t.instrument);   // 本物の楽器（FluidR3 GM、選んだらネットから読み込む。gm.js）
       // シンセ・サンプラーは「ベースを置く」から（それより前は、今それを選んでいるときだけ出す）
       const arrange = unlocked("synth");
       if (arrange || t.instrument === "synth") options += '<option value="synth"' + (t.instrument === "synth" ? " selected" : "") + ">シンセ（自分で作る）</option>";
@@ -56,6 +58,7 @@ function renderTracks() {
       }
       kind = '<select class="inst" data-action="inst" aria-label="' + name + 'の音色">' + options + "</select>";
       if (t.instrument === "synth") kind += '<button class="open-synth need-synth" data-action="synth">シンセを開く</button>';
+      kind += gmStatus(t.instrument);
     }
     html +=
       '<div class="' + cls.join(" ") + '" data-index="' + i + '">' +
