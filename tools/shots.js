@@ -82,6 +82,26 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
   ], { x: r3.x, y: r3.y, width: Math.min(r3.width, bar.x + bar.w * 1.75), height: rowH * 9 + 40 }, 12);
   await p.context().close();
 
+  // ---------- コード：打ち込んだあとの画面（4小節・8小節） ----------
+  for (const [file, bars] of [['d-chord4.png', 4], ['d-chord8.png', 8]]) {
+    p = await page('compose', 900);
+    await p.evaluate((bars) => {
+      state.tracks.length = 0; state.current = 0;
+      addTrack("inst");
+      state.tracks[0].name = "コード";
+      const C = [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]];
+      state.tracks[0].notes = [];
+      for (let k = 0; k < bars; k++) for (const x of C[k % 4]) state.tracks[0].notes.push({ pitch: x, start: k * 48, length: 48, velocity: 100 });
+      selectTrack(0);
+      view.unitW = (W - KEY_W) / (bars * 48); view.x = 0;
+      view.y = (TOP - 69) * ROW_H; render();
+    }, bars);
+    const rr = await box(p, '#roll');
+    const ys = await p.evaluate(() => ({ top: pitchToY(69), bottom: pitchToY(51) }));
+    await shot(p, file, [], { x: rr.x, y: rr.y, width: rr.width, height: Math.min(rr.height, ys.bottom + 10) }, 0);
+    await p.context().close();
+  }
+
   p = await page('arrange', 1500);
   await shot(p, 'a-add.png', [['.add-track', '1'], ['.track:nth-child(1) .name', '2回クリックで名前']], union(await box(p, '#tracks'), await box(p, '.add-track')));
   await p.click('#add-drum'); await p.waitForTimeout(100);
