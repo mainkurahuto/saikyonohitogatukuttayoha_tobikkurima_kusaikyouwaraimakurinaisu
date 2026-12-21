@@ -35,7 +35,7 @@ function clampView() {
   view.y = Math.min(Math.max(0, maxY), Math.max(0, view.y));
 }
 
-// 行の並び：楽器トラックは上が高い音（C7 〜 C2）、ドラムトラックは上からパッド 0〜15
+// 行の並び：楽器トラックは上が高い音（C7 〜 C1）、ドラムトラックは上からパッド 0〜15
 const drumView = () => isPadTrack(state.tracks[state.current]);
 const padCount = () => (isFx(state.tracks[state.current]) ? FX_LIST.length : DRUM_PADS.length);
 const rowCount = () => (drumView() ? padCount() : TOP - BOTTOM + 1);

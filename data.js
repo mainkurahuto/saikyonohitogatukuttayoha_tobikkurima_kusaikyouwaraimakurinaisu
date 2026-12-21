@@ -113,7 +113,7 @@ const chordSteps = () => SCALE_TYPES[SCALE_TYPES[state.scale].chords || state.sc
 const BLACK = [1, 3, 6, 8, 10];
 const NAMES = ["ド", "ド♯", "レ", "レ♯", "ミ", "ファ", "ファ♯", "ソ", "ソ♯", "ラ", "ラ♯", "シ"];
 
-const TOP = 96, BOTTOM = 36;   // 音域（MIDI番号）：C7 〜 C2
+const TOP = 96, BOTTOM = 24;   // 音域（MIDI番号）：C7 〜 C1（サブベースを1オクターブ下に置けるように C1 まで）
 const ROW_H = 20;              // 1行の高さ(px)
 const KEY_W = 80;              // 左の鍵盤の幅(px)。ドラムのときはパッドの名前が入る
 const RULER_H = 24;            // 上の小節番号の高さ(px)
