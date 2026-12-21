@@ -94,6 +94,7 @@ function loadGm(key) {
           } catch (err) { /* 1音だけ読めなくても、ほかの音で鳴らす */ }
         }));
         delete MIDI.Soundfont[key];   // 読み込んだ文字のほうは、もういらない
+        tidyGm(entry);
         done(entry.buffers.size > 0);
       } catch (err) {
         done(false);
@@ -103,6 +104,32 @@ function loadGm(key) {
     document.head.append(s);
   });
   return entry.promise;
+}
+
+// 読み込んだ音をそろえる
+// ・左右：もとの音は楽器によって左右どちらかに寄っている（片方がほぼ無音のこともある）ので、
+//   左右を足して1つ（モノラル）にする → トラックのパンで真ん中から動かせる
+// ・大きさ：楽器ごとに音の大きさがバラバラで、小さいものが多いので、
+//   その楽器の一番大きい所が 0.9 になるように大きくする（音ごとの強弱の差はそのまま）
+function tidyGm(entry) {
+  const mono = new Map();
+  let peak = 0;
+  for (const [pitch, buf] of entry.buffers) {
+    const data = new Float32Array(buf.length);
+    for (let c = 0; c < buf.numberOfChannels; c++) {
+      const ch = buf.getChannelData(c);
+      for (let i = 0; i < ch.length; i++) data[i] += ch[i];
+    }
+    for (let i = 0; i < data.length; i++) { const a = Math.abs(data[i]); if (a > peak) peak = a; }
+    mono.set(pitch, { data, sampleRate: buf.sampleRate });
+  }
+  const k = peak > 0 ? 0.9 / peak : 1;
+  for (const [pitch, m] of mono) {
+    const out = audio.createBuffer(1, m.data.length, m.sampleRate);
+    const ch = out.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = m.data[i] * k;
+    entry.buffers.set(pitch, out);
+  }
 }
 
 // 今の曲で使っている楽器を全部読み込む（開いたとき・書き出す前）
@@ -132,7 +159,7 @@ function playGm(track, pitch, lengthUnits, velocity, time, durSec, out) {
   src.buffer = buf;
   src.playbackRate.value = rate;
   const g = audio.createGain();
-  const peak = 0.6 * (velocity / 127);
+  const peak = 0.7 * (velocity / 127);   // かんたん音色のピアノと同じくらいの大きさ
   g.gain.setValueAtTime(0, time);
   g.gain.linearRampToValueAtTime(peak, time + 0.003);
   g.gain.setTargetAtTime(0, time + dur, 0.08);      // 離したら、すっと消える
