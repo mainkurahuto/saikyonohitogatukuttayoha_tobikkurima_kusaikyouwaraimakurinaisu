@@ -359,6 +359,11 @@ const CHECK_SHAPES = {
 };
 function evalCheck(text) {
   const parts = text.split(/[,、，]/).map((x) => x.trim()).filter(Boolean).map((x) => {
+    const nm = x.match(/^名前\s*[:：]\s*(.+)$/);   // 「名前:メロディ」：名前にその言葉が入ったトラックがあれば OK
+    if (nm) {
+      const ok = state.tracks.some((t) => t.name.includes(nm[1].trim()));
+      return { label: "「" + nm[1].trim() + "」って名前のトラック", have: ok ? 1 : 0, need: 1, unit: "", shape: true };
+    }
     const sh = x.match(/^(.+?)\s*[:：]\s*(\D+)$/);
     if (sh && CHECK_SHAPES[sh[2].trim()]) {
       const shape = CHECK_SHAPES[sh[2].trim()];

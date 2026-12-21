@@ -102,6 +102,22 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
     await p.context().close();
   }
 
+  // ---------- ベース：打ち込んだあとの画面（4小節） ----------
+  p = await page('compose', 900);
+  await p.evaluate(() => {
+    state.tracks.length = 0; state.current = 0;
+    addTrack("synth");
+    state.tracks[0].name = "ベース";
+    state.tracks[0].notes = [48, 43, 45, 41].map((x, k) => ({ pitch: x, start: k * 48, length: 48, velocity: 100 }));
+    selectTrack(0); state.synthOpen = null;
+    view.unitW = (W - KEY_W) / (4 * 48); view.x = 0;
+    view.y = (TOP - 52) * ROW_H; render();
+  });
+  const rb = await box(p, '#roll');
+  const yb = await p.evaluate(() => pitchToY(38));
+  await shot(p, 'd-bass4.png', [], { x: rb.x, y: rb.y, width: rb.width, height: Math.min(rb.height, yb + 10) }, 0);
+  await p.context().close();
+
   p = await page('arrange', 1500);
   await shot(p, 'a-add.png', [['.add-track', '1'], ['.track:nth-child(1) .name', '2回クリックで名前']], union(await box(p, '#tracks'), await box(p, '.add-track')));
   await p.click('#add-drum'); await p.waitForTimeout(100);
